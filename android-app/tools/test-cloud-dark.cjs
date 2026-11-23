@@ -24,7 +24,7 @@ for(const mode of ['none','all','one']){
   assert.equal(repeat.attrs['aria-pressed'],String(mode!=='none'));
   assert.equal(shuffle.attrs['aria-pressed'],String(mode!=='none'));
 }
-assert.match(html,/\.player-art\{[^}]*background-color:#26345f!important/);
+assert.match(html,/\.player-art\{[^}]*background-color:#1c1c1e!important/);
 assert.match(html,/\.main-controls>\.btn-icon\[aria-pressed=true\]/);
 assert.match(html,/cm_album_category_filter/,'selected top-level category must persist');
 assert.match(html,/catData\.filter\(\(group\) => group\.category === selectedCategory\)/,'only albums in the selected category must render');

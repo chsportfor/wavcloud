@@ -40,7 +40,7 @@ class MiniPlayerView {
   }
   updateVolumeFill(e, t) {
     const s = t * 100;
-    e.style.background = `linear-gradient(to right, #8b5cf6 0%, #8b5cf6 ${s}%, rgba(255,255,255,0.1) ${s}%, rgba(255,255,255,0.1) 100%)`;
+    e.style.background = `linear-gradient(to right, #0a84ff 0%, #0a84ff ${s}%, rgba(255,255,255,0.1) ${s}%, rgba(255,255,255,0.1) 100%)`;
   }
   updateState(state) {
     uiUpdatePlaybackProgress(this, state);
@@ -148,7 +148,7 @@ class MiniPlayerView {
     const s = this.el.querySelector('#np-play-btn');
     e.isLoading
       ? (s.innerHTML =
-          '<svg class="spinner" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="12" cy="12" r="10" stroke="rgba(255,255,255,0.15)"></circle><path d="M12 2a10 10 0 0 1 10 10" stroke="#8b5cf6"></path></svg>')
+          '<svg class="spinner" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="12" cy="12" r="10" stroke="rgba(255,255,255,0.15)"></circle><path d="M12 2a10 10 0 0 1 10 10" stroke="#0a84ff"></path></svg>')
       : e.isPlaying
         ? (s.innerHTML =
             '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>')

@@ -72,7 +72,7 @@ async function showUploadDialog(library) {
               <polyline points="17 8 12 3 7 8"></polyline>
               <line x1="12" y1="3" x2="12" y2="15"></line>
             </svg>
-            <p>음악 파일을 여기에 드래그하거나 <button type="button" style="color: #8b5cf6; cursor: pointer; text-decoration: underline; background: none; border: 0; padding: 0; font: inherit;" id="upload-browse">파일 찾기</button></p>
+            <p>음악 파일을 여기에 드래그하거나 <button type="button" style="color: #0a84ff; cursor: pointer; text-decoration: underline; background: none; border: 0; padding: 0; font: inherit;" id="upload-browse">파일 찾기</button></p>
             <p style="font-size: 0.75rem; color: var(--text-secondary);">지원 형식: .wav, .mp3, .flac, .ogg, .m4a (WAV는 자동 FLAC 변환)</p>
             <input type="file" id="upload-file-input" multiple accept=".wav,.mp3,.flac,.ogg,.m4a,audio/*" style="display: none;" />
           </div>
@@ -94,7 +94,7 @@ async function showUploadDialog(library) {
 
       <div class="upload-modal-footer">
         <button type="button" class="btn" id="upload-cancel-btn" style="background: rgba(255,255,255,0.1);">취소</button>
-        <button type="button" class="btn" id="upload-submit-btn" style="background: linear-gradient(135deg, #8b5cf6, #6d28d9);" disabled>업로드 시작</button>
+        <button type="button" class="btn" id="upload-submit-btn" style="background: #0a84ff;" disabled>업로드 시작</button>
       </div>
     `;
   overlay.appendChild(modal);

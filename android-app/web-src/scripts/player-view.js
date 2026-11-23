@@ -73,7 +73,7 @@ class PlayerView {
   }
   updateVolumeFill(e, t) {
     const s = t * 100;
-    e.style.background = `linear-gradient(to right, #8b5cf6 0%, #8b5cf6 ${s}%, rgba(255,255,255,0.1) ${s}%, rgba(255,255,255,0.1) 100%)`;
+    e.style.background = `linear-gradient(to right, #0a84ff 0%, #0a84ff ${s}%, rgba(255,255,255,0.1) ${s}%, rgba(255,255,255,0.1) 100%)`;
   }
   renderQueue() {
     if (!this.queueAlwaysVisible && !this.el.classList.contains('show-queue')) {
@@ -234,7 +234,7 @@ class PlayerView {
             <div class="player-art-loader" id="art-loader">
                <svg class="spinner" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
                  <circle cx="12" cy="12" r="10" stroke="rgba(255,255,255,0.1)"></circle>
-                 <path d="M12 2a10 10 0 0 1 10 10" stroke="#8b5cf6"></path>
+                 <path d="M12 2a10 10 0 0 1 10 10" stroke="#0a84ff"></path>
                </svg>
             </div>
             <canvas id="player-visualizer-canvas" class="player-visualizer-canvas"></canvas>
@@ -302,7 +302,7 @@ class PlayerView {
       (this.el.classList.toggle('show-queue'),
         this.renderQueue(),
         this.el.classList.contains('show-queue')
-          ? (e.style.color = '#8b5cf6')
+          ? (e.style.color = '#0a84ff')
           : (e.style.color = ''));
     });
     (C = this.el.querySelector('#player-prev-btn')) == null ||
@@ -712,22 +712,22 @@ class PlayerView {
             '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>'),
           (f = this.el.querySelector('#full-art')) == null || f.classList.remove('playing'));
     const r = this.el.querySelector('#player-shuffle-btn');
-    r && (e.shuffle ? (r.style.color = '#8b5cf6') : (r.style.color = ''));
+    r && (e.shuffle ? (r.style.color = '#0a84ff') : (r.style.color = ''));
     const a = this.el.querySelector('#player-repeat-btn');
     a &&
       (e.repeat === 'all'
-        ? ((a.style.color = '#8b5cf6'),
+        ? ((a.style.color = '#0a84ff'),
           (a.innerHTML =
             '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>'))
         : e.repeat === 'one'
-          ? ((a.style.color = '#8b5cf6'),
+          ? ((a.style.color = '#0a84ff'),
             (a.innerHTML = `
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position: relative;">
             <polyline points="17 1 21 5 17 9"></polyline>
             <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
             <polyline points="7 23 3 19 7 15"></polyline>
             <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
-            <text x="9" y="15" font-size="8" font-family="sans-serif" font-weight="900" fill="#8b5cf6">1</text>
+            <text x="9" y="15" font-size="8" font-family="sans-serif" font-weight="900" fill="#0a84ff">1</text>
           </svg>
         `))
           : ((a.style.color = ''),

@@ -533,7 +533,7 @@ class LibraryView {
       <div style="text-align:center; padding: 60px 20px; color: var(--text-secondary);">
         <svg class="spinner" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-bottom: 12px;">
           <circle cx="12" cy="12" r="10" stroke="rgba(255,255,255,0.1)"></circle>
-          <path d="M12 2a10 10 0 0 1 10 10" stroke="#8b5cf6"></path>
+          <path d="M12 2a10 10 0 0 1 10 10" stroke="#0a84ff"></path>
         </svg>
         <p style="margin: 0; font-size: 0.9rem;">라이브러리를 불러오는 중...</p>
       </div>`;
