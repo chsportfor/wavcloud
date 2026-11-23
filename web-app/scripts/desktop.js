@@ -97,13 +97,19 @@ function uiSetupBrowser(app) {
     });
   }
   const wide = window.matchMedia('(min-width: 900px)');
-  // The PC layout keeps the real queue visible alongside the artwork.
-  const refreshQueue = () => {
+  // The PC layout keeps the real queue visible alongside the artwork and places search in the sidebar.
+  const syncDesktopLayout = () => {
     app.playerView.queueAlwaysVisible = wide.matches;
     app.playerView.renderQueue();
+    if (wide.matches) {
+      brand.after(search);
+    } else {
+      const header = document.querySelector('.library-header');
+      if (header) header.after(search);
+    }
   };
-  wide.addEventListener('change', refreshQueue);
-  refreshQueue();
+  wide.addEventListener('change', syncDesktopLayout);
+  syncDesktopLayout();
   let unmutedVolume = p.getState().volume || .5;
   window.addEventListener('keydown', event => {
     if (document.querySelector('dialog[open]')) return;

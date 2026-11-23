@@ -376,9 +376,9 @@ body:has(.now-playing-bar.visible) .library-scroll-container{margin-bottom:calc(
 .player-bar .bar-left{width:100%!important;text-align:left!important;align-items:flex-start!important}
 .player-bar .bar-track-title{margin-bottom:3px!important;font-size:21px!important;font-weight:700!important;letter-spacing:-.025em!important;color:#ffffff!important}
 .player-bar .bar-track-artist{font-size:15.5px!important;font-weight:500!important;color:rgba(255,255,255,.65)!important}
-.player-bar .ui-playback-status{font-size:11px!important;color:#409cff!important}
+.player-bar .ui-playback-status{display:none!important}
 .player-bar .bar-center{width:100%!important;gap:20px!important}
-.player-bar .progress-container{order:0!important;width:100%!important;gap:10px!important}
+.player-bar .progress-container{order:-1!important;width:100%!important;gap:10px!important}
 .player-bar .progress-time{font-size:11px!important;font-weight:500!important;color:rgba(255,255,255,.55)!important;font-variant-numeric:tabular-nums}
 .player-bar .progress-bar{height:4px!important;background:rgba(255,255,255,.22)!important;border-radius:999px!important}
 .player-bar .progress-fill{background:rgba(255,255,255,.92)!important;border-radius:999px!important}
@@ -401,8 +401,9 @@ body:has(.now-playing-bar.visible) .library-scroll-container{margin-bottom:calc(
 }
 .player-bar #full-play-btn:active{transform:scale(1.12)!important}
 .player-view .bar-right{display:flex!important;width:100%!important;justify-content:center!important}
-.player-bar .volume-container{display:flex!important;width:100%!important;align-items:center!important;gap:12px!important}
-.player-bar .volume-container input[type=range]{flex:1!important}
+.player-bar .volume-container{display:flex!important;width:100%!important;max-width:none!important;align-items:center!important;gap:12px!important}
+.player-bar .volume-container .volume-slider-wrapper{flex:1!important;width:100%!important;display:flex!important;align-items:center!important}
+.player-bar .volume-container input[type=range],.player-bar #player-volume-slider{flex:1!important;width:100%!important;max-width:none!important}
 
 /* Queue inside Player: toggled from top-right queue icon like Apple Music */
 .cloud-queue-open{display:none!important}
@@ -516,12 +517,14 @@ body:has(.now-playing-bar.visible) .library-scroll-container{margin-bottom:calc(
   box-sizing:border-box;
   margin:0 0 12px!important;
   height:38px;
-  padding:0 14px!important;
+  padding:0 14px 0 36px!important;
   border:0!important;
   border-radius:10px!important;
-  background:rgba(118,118,128,.24)!important;
+  background:rgba(118,118,128,.24) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='rgba(235,235,245,0.55)' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E") no-repeat 12px center!important;
   color:#ffffff!important;
   font-size:14px
 }
+.library-view.is-detail-view .library-fixed-header > #search-input{display:none!important}
+.library-view.is-detail-view #lib-header-title{opacity:0!important;pointer-events:none}
 .library-fixed-header > #search-input::placeholder{color:rgba(235,235,245,.5)}
 .ui-empty-library{text-align:center;padding:60px 20px;color:rgba(235,235,245,.55)}

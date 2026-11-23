@@ -307,10 +307,10 @@ class LibraryView {
       search.placeholder = '곡, 아티스트, 앨범 검색';
       search.setAttribute('aria-label', '곡, 아티스트, 앨범 검색');
       search.style.maxWidth = 'none';
-      this.el.querySelector('.library-header').after(search);
       this.searchConfigured = true;
     }
     const isDetail = !!this.activeDetailView;
+    this.el.classList.toggle('is-detail-view', isDetail);
     const isSearch = !!this.searchQuery;
     const isLibTab = this.currentMenuTab === 'tracks' || this.currentMenuTab === 'folders';
     if (this.currentMenuTab === 'folders') this.currentMenuTab = 'tracks';
