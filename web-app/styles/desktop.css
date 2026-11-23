@@ -284,6 +284,8 @@
   }
   .wavcloud-web .ui-category-chips-wrapper { flex-wrap: wrap; overflow: visible; padding-top: 4px; }
   .wavcloud-web .ui-album-hero { justify-content: flex-start; text-align: left; }
+  .wavcloud-web .ui-album-info { width: auto !important; flex: 1; }
+  .wavcloud-web .ui-album-actions { max-width: 320px; }
 
   /* Full-screen Player (Desktop) */
   .wavcloud-web .player-view { padding: 28px 40px !important; z-index: 200 !important; }

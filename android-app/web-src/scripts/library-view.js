@@ -50,31 +50,34 @@ class LibraryView {
     this.el.innerHTML = `
       <div class="library-fixed-header">
         <div class="library-header">
-          <div style="display: flex; align-items: center; gap: 15px; min-width: 0; flex: 1;">
+          <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1;">
             <button class="btn-icon" id="lib-back-btn" style="display: none; color: white;" title="뒤로가기">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
             </button>
-            <h2 id="lib-header-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0;">내 라이브러리</h2>
+            <h2 id="lib-header-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0;">보관함</h2>
           </div>
-          <div style="display: flex; gap: 12px; align-items: center; flex-shrink: 0;" id="lib-action-area">
-            <input type="text" id="search-input" placeholder="검색..." class="glass" style="display: none; max-width: 130px; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); color: white;" />
-            <button class="btn-icon" id="search-toggle-btn" title="검색" style="color: white; display: flex; align-items: center; justify-content: center;">
+          <div style="display: flex; gap: 8px; align-items: center; flex-shrink: 0;" id="lib-action-area">
+            <button class="btn-icon" id="search-toggle-btn" title="검색" style="display: none;">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
             </button>
             <button class="btn" id="create-playlist-btn" style="padding: 6px 12px; border-radius: 8px; font-size: 0.85rem; display: none;">+ 재생목록</button>
+            <button class="btn-icon" id="quick-upload-btn" title="음악 업로드" aria-label="음악 업로드" style="display: flex; align-items: center; justify-content: center;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            </button>
 
             <div style="position: relative; display: flex; align-items: center;">
-              <button class="btn-icon" id="settings-toggle-btn" title="설정" style="color: white; display: flex; align-items: center; justify-content: center;">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+              <button class="btn-icon" id="settings-toggle-btn" title="더보기" aria-label="더보기" style="display: flex; align-items: center; justify-content: center;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"></circle><circle cx="12" cy="12" r="1.9"></circle><circle cx="19" cy="12" r="1.9"></circle></svg>
               </button>
               <div class="settings-dropdown glass" id="settings-dropdown" style="display: none;">
                 <button class="dropdown-item" id="upload-menu-btn">음악 업로드</button>
                 <button class="dropdown-item" id="scan-menu-btn">라이브러리 스캔</button>
-                <button class="dropdown-item" id="logout-menu-btn" style="color: #ff4b4b;">로그아웃</button>
+                <button class="dropdown-item" id="logout-menu-btn" style="color: #ff453a;">로그아웃</button>
               </div>
             </div>
           </div>
         </div>
+        <input type="text" id="search-input" placeholder="보관함에서 검색" class="glass" />
         <!-- Permanent View Mode Toggle Bar (No Emojis, Clean Text: 앨범 | 폴더) -->
         <div class="ui-view-mode-bar" id="lib-view-mode-bar">
           <div class="ui-view-mode-title" id="lib-view-mode-title">앨범 컬렉션</div>
@@ -94,7 +97,7 @@ class LibraryView {
       <div class="bottom-nav" id="lib-bottom-nav">
         <button class="nav-btn active" data-tab="tracks">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
-          <span>라이브러리</span>
+          <span>보관함</span>
         </button>
         <button class="nav-btn" data-tab="playlists">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
@@ -139,6 +142,11 @@ class LibraryView {
     (o = this.el.querySelector('#upload-menu-btn')) == null ||
       o.addEventListener('click', (d) => {
         (d.stopPropagation(), (a.style.display = 'none'), this.showUploadModal());
+      });
+    const quickUpload = this.el.querySelector('#quick-upload-btn');
+    quickUpload == null ||
+      quickUpload.addEventListener('click', (d) => {
+        (d.stopPropagation(), a && (a.style.display = 'none'), this.showUploadModal());
       });
     const n = this.el.querySelector('#scan-menu-btn');
     n == null ||
@@ -375,7 +383,7 @@ class LibraryView {
       this.renderDetailViewTracks();
     } else {
       if (backBtn) backBtn.style.display = 'none';
-      this.headerTitleEl.textContent = '내 라이브러리';
+      this.headerTitleEl.textContent = '보관함';
       if (this.currentMenuTab === 'playlists') {
         if (plBtn) plBtn.style.display = 'block';
         this.renderPlaylistsGrid();
