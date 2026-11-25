@@ -104,7 +104,7 @@ class PlayerView {
       console.warn('Offline state lookup failed', error);
     }
     if (version !== this.offlineRequestVersion || p.getState().currentTrack?.id !== trackId) return;
-    button.style.color = saved ? '#1ed760' : '';
+    button.style.color = saved ? '#0a84ff' : '';
     button.setAttribute('title', saved ? 'Saved Offline' : 'Save Offline');
   }
   updateState(state) {
@@ -190,9 +190,9 @@ class PlayerView {
           T = r - L,
           E = a.isPlaying ? 0.95 : Math.max(0.35, Math.min(0.95, h + 0.35)),
           C = t.createLinearGradient(0, T, 0, T + L);
-        C.addColorStop(0, `rgba(168, 85, 247, ${E})`);
-        C.addColorStop(0.5, `rgba(139, 92, 246, ${E * 0.9})`);
-        C.addColorStop(1, `rgba(99, 102, 241, ${E * 0.5})`);
+        C.addColorStop(0, `rgba(64, 156, 255, ${E})`);
+        C.addColorStop(0.5, `rgba(10, 132, 255, ${E * 0.9})`);
+        C.addColorStop(1, `rgba(29, 78, 216, ${E * 0.5})`);
         t.fillStyle = C;
         t.beginPath();
         t.roundRect ? t.roundRect(S, T, f, L, [f / 2, f / 2, 0, 0]) : t.rect(S, T, f, L);
@@ -285,11 +285,12 @@ class PlayerView {
 
           <div class="bar-right">
             <div class="volume-container">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="color: rgba(255,255,255,0.55); flex-shrink: 0;"><path d="M7 9v6h4l5 5V4l-5 5H7z"></path></svg>
               <div class="volume-slider-wrapper">
                 <div class="volume-tooltip" id="player-volume-tooltip">50%</div>
                 <input type="range" id="player-volume-slider" min="0" max="1" step="0.01" value="0.5" style="width: 120px;" />
               </div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="color: rgba(255,255,255,0.55); flex-shrink: 0;"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"></path></svg>
             </div>
           </div>
         </div>

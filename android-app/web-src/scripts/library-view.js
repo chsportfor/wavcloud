@@ -50,9 +50,10 @@ class LibraryView {
     this.el.innerHTML = `
       <div class="library-fixed-header">
         <div class="library-header">
-          <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1;">
-            <button class="btn-icon" id="lib-back-btn" style="display: none; color: white;" title="뒤로가기">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
+            <button class="btn-icon" id="lib-back-btn" style="display: none;" title="뒤로가기">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+              <span class="lib-back-label">보관함</span>
             </button>
             <h2 id="lib-header-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0;">보관함</h2>
           </div>
@@ -60,7 +61,7 @@ class LibraryView {
             <button class="btn-icon" id="search-toggle-btn" title="검색" style="display: none;">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
             </button>
-            <button class="btn" id="create-playlist-btn" style="padding: 6px 12px; border-radius: 8px; font-size: 0.85rem; display: none;">+ 재생목록</button>
+            <button class="btn" id="create-playlist-btn" style="display: none;">+ 새로운 재생목록</button>
             <button class="btn-icon" id="quick-upload-btn" title="음악 업로드" aria-label="음악 업로드" style="display: flex; align-items: center; justify-content: center;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
             </button>
@@ -304,7 +305,7 @@ class LibraryView {
     if (!this.searchConfigured) {
       const search = this.el.querySelector('#search-input');
       search.type = 'search';
-      search.placeholder = '곡, 아티스트, 앨범 검색';
+      search.placeholder = '보관함에서 검색';
       search.setAttribute('aria-label', '곡, 아티스트, 앨범 검색');
       search.style.maxWidth = 'none';
       this.searchConfigured = true;
@@ -332,7 +333,9 @@ class LibraryView {
     }
 
     const backBtn = this.el.querySelector('#lib-back-btn');
+    const backLabel = this.el.querySelector('.lib-back-label');
     const plBtn = this.el.querySelector('#create-playlist-btn');
+    const quickUploadBtn = this.el.querySelector('#quick-upload-btn');
 
     // Setup modeBar elements if not cached
     if (!this.modeBarEl) {
@@ -376,23 +379,37 @@ class LibraryView {
     // Render view content
     if (isDetail) {
       if (backBtn) backBtn.style.display = 'inline-flex';
+      if (backLabel) {
+        backLabel.textContent =
+          this.currentMenuTab === 'playlists'
+            ? '재생목록'
+            : this.activeSubFolder
+              ? this.activeDetailView.name
+              : '보관함';
+      }
       if (plBtn) plBtn.style.display = 'none';
+      if (quickUploadBtn) quickUploadBtn.style.display = 'flex';
       this.headerTitleEl.textContent = this.activeSubFolder
         ? this.activeSubFolder
         : this.activeDetailView.name;
       this.renderDetailViewTracks();
     } else {
       if (backBtn) backBtn.style.display = 'none';
-      this.headerTitleEl.textContent = '보관함';
       if (this.currentMenuTab === 'playlists') {
-        if (plBtn) plBtn.style.display = 'block';
+        this.headerTitleEl.textContent = '재생목록';
+        if (plBtn) plBtn.style.display = 'inline-flex';
+        if (quickUploadBtn) quickUploadBtn.style.display = 'none';
         this.renderPlaylistsGrid();
       } else if (this.currentMenuTab === 'offline') {
+        this.headerTitleEl.textContent = '저장됨';
         if (plBtn) plBtn.style.display = 'none';
+        if (quickUploadBtn) quickUploadBtn.style.display = 'none';
         this.renderOfflineList();
       } else {
         // Main Library Tab ("tracks")
+        this.headerTitleEl.textContent = '보관함';
         if (plBtn) plBtn.style.display = 'none';
+        if (quickUploadBtn) quickUploadBtn.style.display = 'flex';
         this.renderAllTracksList();
       }
     }
@@ -400,41 +417,44 @@ class LibraryView {
   renderPlaylistsGrid() {
     if (((this.trackListEl.innerHTML = ''), this.playlists.length === 0)) {
       this.trackListEl.innerHTML = `
-        <div style="text-align:center; padding: 60px 20px; color: var(--text-secondary);">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom: 15px; opacity: 0.5;"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
-          <p>생성된 재생목록이 없습니다. 위 버튼을 눌러 추가해보세요!</p>
+        <div class="ui-empty-library">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="margin: 0 auto 14px; display: block; opacity: 0.45;"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+          <p style="margin: 0; font-size: 14px;">생성된 재생목록이 없습니다.</p>
         </div>
       `;
       return;
     }
     const e = document.createElement('div');
-    e.className = 'track-list';
-    this.playlists.forEach((t) => {
+    e.className = 'ui-playlist-list';
+    this.playlists.forEach((t, idx) => {
       var n;
+      const grads = [
+        'linear-gradient(135deg, #0a84ff, #1d4ed8)',
+        'linear-gradient(135deg, #0ea5e9, #0284c7)',
+        'linear-gradient(135deg, #38bdf8, #2563eb)',
+      ];
       const i = t.trackIds
           .map((o) => this.tracks.find((l) => l.id === o))
           .filter((o) => !!o)
           .find((o) => o.hasArtwork),
         r = i
-          ? `<div class="track-art" data-art-url="${uiEscapeHtml(w.getArtworkUrl(i.id))}" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);"></div>`
-          : `<div class="track-art" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+          ? `<div class="ui-playlist-thumb" data-art-url="${uiEscapeHtml(w.getArtworkUrl(i.id))}" style="background: ${grads[idx % grads.length]};"></div>`
+          : `<div class="ui-playlist-thumb" style="background: ${grads[idx % grads.length]};">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="1.9"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
           </div>`,
         a = document.createElement('div');
-      ((a.className = 'track-item glass'),
-        (a.style.gridTemplateColumns = '40px 1fr auto'),
-        (a.style.cursor = 'pointer'),
+      ((a.className = 'ui-playlist-row'),
         (a.innerHTML = `
         ${r}
         <div class="track-info">
-          <div class="track-title" style="font-weight: 600; font-size: 0.95rem; color: white;">${uiEscapeHtml(t.name)}</div>
-          <div class="track-artist" style="font-size: 0.8rem; color: var(--text-secondary);">재생목록 • ${t.trackIds.length}곡</div>
+          <div class="track-title">${uiEscapeHtml(t.name)}</div>
+          <div class="track-artist">${t.trackIds.length}곡</div>
         </div>
-        <div style="display: flex; align-items: center; gap: 8px; padding-right: 5px;">
-          <button class="btn-icon delete-playlist-btn" title="재생목록 삭제" style="color: #ff4b4b; background: none; border: none; cursor: pointer; padding: 4px;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+        <div class="ui-playlist-row-actions">
+          <button class="btn-icon delete-playlist-btn" title="재생목록 삭제" aria-label="재생목록 삭제">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
           </button>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: rgba(235,235,245,0.34);"><polyline points="9 18 15 12 9 6"></polyline></svg>
         </div>
       `),
         (n = a.querySelector('.delete-playlist-btn')) == null ||
@@ -578,25 +598,23 @@ class LibraryView {
       const hero = uiText('section', 'ui-album-hero', '');
       const info = uiText('div', 'ui-album-info', '');
       info.append(
-        uiText('p', 'ui-eyebrow', category.toUpperCase()),
         uiText('h1', '', this.activeSubFolder),
-        uiText(
-          'p',
-          'ui-muted',
-          `${tracks[0]?.artist || '아티스트 미상'} · ${tracks.length}곡 · 약 ${mins}분`,
-        ),
+        uiText('p', 'ui-album-artist', tracks[0]?.artist || '아티스트 미상'),
+        uiText('p', 'ui-muted', `${category} · ${tracks.length}곡`),
       );
+      const playBtn = uiButton('', 'ui-primary', () => {
+        p.setShuffle(false);
+        this.onPlayTrack(tracks[0], tracks);
+      });
+      playBtn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg><span>재생</span>';
+      const shuffleBtn = uiButton('', 'ui-secondary', () => {
+        const pick = tracks[Math.floor(Math.random() * tracks.length)];
+        p.setShuffle(true);
+        this.onPlayTrack(pick, tracks);
+      });
+      shuffleBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg><span>셔플</span>';
       const actions = uiText('div', 'ui-album-actions', '');
-      actions.append(
-        uiButton('▶ 전체 재생', 'ui-primary', () => {
-          p.setShuffle(false);
-          this.onPlayTrack(tracks[0], tracks);
-        }),
-        uiButton('＋ 대기열', 'ui-secondary', () => {
-          p.addToQueue(tracks);
-          P(`${tracks.length}곡을 대기열에 추가했습니다.`);
-        }),
-      );
+      actions.append(playBtn, shuffleBtn);
       info.append(actions);
       hero.append(uiCover(cover, 'ui-hero-cover'), info);
       this.trackListEl.append(hero);
@@ -604,6 +622,7 @@ class LibraryView {
       const list = uiText('div', 'ui-album-tracks', '');
       this.trackListEl.append(list);
       this.renderTrackItemsList(tracks, list);
+      this.trackListEl.append(uiText('div', 'ui-album-footer', `${tracks.length}곡 · 약 ${mins}분 · 폴더: ${category} / ${this.activeSubFolder}`));
       requestAnimationFrame(() => this.scrollToTop());
       return;
     }
@@ -639,30 +658,24 @@ class LibraryView {
     const hero = uiText('section', 'ui-album-hero', '');
     const info = uiText('div', 'ui-album-info', '');
     info.append(
-      uiText(
-        'p',
-        'ui-eyebrow',
-        targetAlbum.category ? targetAlbum.category.toUpperCase() : 'ALBUM',
-      ),
       uiText('h1', '', targetAlbum.title),
-      uiText(
-        'p',
-        'ui-muted',
-        `${tracks[0]?.artist || '아티스트 미상'} · ${tracks.length}곡 · 약 ${mins}분`,
-      ),
+      uiText('p', 'ui-album-artist', tracks[0]?.artist || '아티스트 미상'),
+      uiText('p', 'ui-muted', `${targetAlbum.category || '앨범'} · ${tracks.length}곡`),
     );
 
+    const playBtn = uiButton('', 'ui-primary', () => {
+      p.setShuffle(false);
+      this.onPlayTrack(tracks[0], tracks);
+    });
+    playBtn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg><span>재생</span>';
+    const shuffleBtn = uiButton('', 'ui-secondary', () => {
+      const pick = tracks[Math.floor(Math.random() * tracks.length)];
+      p.setShuffle(true);
+      this.onPlayTrack(pick, tracks);
+    });
+    shuffleBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg><span>셔플</span>';
     const actions = uiText('div', 'ui-album-actions', '');
-    actions.append(
-      uiButton('▶ 전체 재생', 'ui-primary', () => {
-        p.setShuffle(false);
-        this.onPlayTrack(tracks[0], tracks);
-      }),
-      uiButton('대기열에 추가', 'ui-secondary', () => {
-        p.addToQueue(tracks);
-        P(`${targetAlbum.title} (${tracks.length}곡)을 대기열에 추가했습니다.`);
-      }),
-    );
+    actions.append(playBtn, shuffleBtn);
     info.append(actions);
     hero.append(uiCover(cover, 'ui-hero-cover'), info);
     this.trackListEl.append(hero);
@@ -670,38 +683,34 @@ class LibraryView {
     const list = uiText('div', 'ui-album-tracks', '');
     this.trackListEl.append(list);
     this.renderTrackItemsList(tracks, list);
+    this.trackListEl.append(uiText('div', 'ui-album-footer', `${tracks.length}곡 · 약 ${mins}분 · 폴더: ${targetAlbum.category || '기타'} / ${targetAlbum.title}`));
   }
   createDetailActionBar(e) {
-    var s, i, r;
+    var s, i;
     const t = document.createElement('div');
     return (
-      (t.className = 'detail-action-bar'),
+      (t.className = 'ui-album-actions ui-list-actions'),
       (t.innerHTML = `
-      <button class="btn-action primary" id="act-play-all">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-        <span>전체 재생</span>
+      <button class="ui-primary" id="act-play-all">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+        <span>재생</span>
       </button>
-      <button class="btn-action" id="act-add-queue">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-        <span>대기열에 추가</span>
-      </button>
-      <button class="btn-action" id="act-play-next">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19"></line></svg>
-        <span>다음에 재생</span>
+      <button class="ui-secondary" id="act-shuffle-all">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+        <span>셔플</span>
       </button>
     `),
       (s = t.querySelector('#act-play-all')) == null ||
         s.addEventListener('click', () => {
-          e.length !== 0 && (this.onPlayTrack(e[0], e), P(`${e.length}곡 재생을 시작합니다.`));
+          e.length !== 0 && (p.setShuffle(false), this.onPlayTrack(e[0], e));
         }),
-      (i = t.querySelector('#act-add-queue')) == null ||
+      (i = t.querySelector('#act-shuffle-all')) == null ||
         i.addEventListener('click', () => {
-          e.length !== 0 && (p.addToQueue(e), P(`${e.length}곡이 대기열 끝에 추가되었습니다.`));
-        }),
-      (r = t.querySelector('#act-play-next')) == null ||
-        r.addEventListener('click', () => {
-          e.length !== 0 &&
-            (p.playNextInQueue(e), P(`${e.length}곡이 다음 재생 대기열에 추가되었습니다.`));
+          if (e.length !== 0) {
+            const pick = e[Math.floor(Math.random() * e.length)];
+            p.setShuffle(true);
+            this.onPlayTrack(pick, e);
+          }
         }),
       t
     );
@@ -728,7 +737,7 @@ class LibraryView {
       if (drag) {
         drag.replaceChildren();
         drag.classList.add('ui-track-number');
-        drag.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="6" r="1"></circle><circle cx="16" cy="6" r="1"></circle><circle cx="8" cy="12" r="1"></circle><circle cx="16" cy="12" r="1"></circle><circle cx="8" cy="18" r="1"></circle><circle cx="16" cy="18" r="1"></circle></svg><span>${String(index + 1).padStart(2, '0')}</span>`;
+        drag.innerHTML = `<span class="ui-track-idx">${index + 1}</span><span class="ui-eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>`;
         drag.setAttribute(
           'aria-label',
           `${index + 1}번 곡${isReorderableDetail || (this.activeDetailView?.type === 'playlist' && !this.searchQuery) ? ' 순서 변경' : ''}`,
@@ -778,11 +787,13 @@ class LibraryView {
         ...row.querySelectorAll('.track-queue-btn,.playlist-action-btn,.download-btn'),
       ];
       actions.forEach((b) => (b.hidden = true));
-      const info = row.querySelector('.track-info');
-      if (info && !info.querySelector('.ui-offline-badge')) {
-        const badge = uiText('span', 'ui-offline-badge', '오프라인 저장됨');
+      const durEl = row.querySelector('.track-duration');
+      if (durEl && !row.querySelector('.ui-offline-badge')) {
+        const badge = uiText('span', 'ui-offline-badge', '');
+        badge.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5l-4-4 1.41-1.41L11 13.67l5.59-5.59L18 9.5l-7 7z"/></svg>';
+        badge.title = '오프라인 저장됨';
         badge.hidden = true;
-        info.append(badge);
+        durEl.before(badge);
       }
       uiRefreshOfflineBadge(row);
       const more = uiButton('···', 'ui-more', async (e) => {
@@ -935,7 +946,7 @@ class LibraryView {
       card.append(
         uiCover(cover, 'ui-album-cover'),
         uiText('span', 'ui-album-title', album.title),
-        uiText('span', 'ui-album-sub', `${album.tracks.length}곡 · ${artist}`),
+        uiText('span', 'ui-album-sub', artist),
       );
       return card;
     };
@@ -944,15 +955,16 @@ class LibraryView {
       selectedCategory === 'all'
         ? catData
         : catData.filter((group) => group.category === selectedCategory);
-    const visibleAlbums = visibleGroups.flatMap((group) => group.albums);
-    const heading = uiText('div', 'ui-collection-heading', '');
-    heading.append(
-      uiText('h2', '', selectedCategory === 'all' ? '전체 앨범' : selectedCategory),
-      uiText('span', '', `${visibleAlbums.length}개의 앨범`),
-    );
-    const grid = uiText('div', 'ui-album-grid', '');
-    visibleAlbums.forEach((album) => grid.append(createAlbumCard(album)));
-    this.trackListEl.append(heading, grid);
+    visibleGroups.forEach((group) => {
+      const heading = uiText('div', 'ui-collection-heading', '');
+      heading.append(
+        uiText('h2', '', group.category),
+        uiText('span', '', `앨범 ${group.albums.length}개`),
+      );
+      const grid = uiText('div', 'ui-album-grid', '');
+      group.albums.forEach((album) => grid.append(createAlbumCard(album)));
+      this.trackListEl.append(heading, grid);
+    });
   }
   renderFolderPlaylistDetail() {
     if (this.activeDetailView) {
@@ -1203,7 +1215,7 @@ class LibraryView {
           const c = a.querySelector('.download-btn');
           l &&
             c &&
-            ((c.style.color = '#1ed760'),
+            ((c.style.color = '#0a84ff'),
             c.setAttribute('title', 'Delete cache'),
             (c.innerHTML =
               '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M20 6L9 17l-5-5"></path></svg>'));

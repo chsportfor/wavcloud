@@ -67,7 +67,7 @@ async function showUploadDialog(library) {
         <div class="upload-field">
           <label>음악 파일 선택</label>
           <div class="upload-dropzone" id="upload-dropzone">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(139,92,246,0.6)" stroke-width="1.5">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(10,132,255,0.75)" stroke-width="1.5">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
               <polyline points="17 8 12 3 7 8"></polyline>
               <line x1="12" y1="3" x2="12" y2="15"></line>

@@ -3,7 +3,7 @@ import path from 'node:path';
 
 export const project = path.resolve(import.meta.dirname, '..');
 const sourceRoot = path.join(project, 'web-src');
-const styleFiles = ['base.css', 'clean-ui.css', 'cloud-dark.css', 'library-feedback.css'];
+const styleFiles = ['base.css', 'clean-ui.css', 'library-feedback.css', 'cloud-dark.css'];
 const sharedScripts = [
   'dom-safety.js', 'library-data.js', 'api-client.js', 'offline-store.js',
   'runtime-support.js', 'audio-player.js', 'login-view.js', 'ui-primitives.js',
