@@ -52,6 +52,10 @@ input[type=range]::-moz-range-thumb{
 .btn{background:#0a84ff;border-radius:12px}
 .btn-icon{color:#ffffff}
 .btn-icon:hover{background:rgba(255,255,255,.12)}
+.btn-play .spinner{
+  border-color:rgba(255,255,255,.22)!important;
+  border-top-color:#ffffff!important
+}
 #np-play-btn .spinner{
   border-color:rgba(10,132,255,.22)!important;
   border-top-color:#0a84ff!important
@@ -359,11 +363,11 @@ body:has(.now-playing-bar.visible) .library-scroll-container{margin-bottom:calc(
 }
 .track-item,:is(.ui-restored-album-list,.ui-track-list) .track-item[data-id]{
   display:grid!important;
-  grid-template-columns:24px 44px minmax(0,1fr) auto auto 32px!important;
+  grid-template-columns:26px 44px minmax(0,1fr) auto 28px!important;
   align-items:center!important;
   gap:10px!important;
   min-height:58px!important;
-  padding:10px 4px!important;
+  padding:10px 2px!important;
   background:transparent!important;
   border:0!important;
   border-bottom:1px solid rgba(255,255,255,.1)!important;
@@ -375,13 +379,17 @@ body:has(.now-playing-bar.visible) .library-scroll-container{margin-bottom:calc(
 .track-item[data-album]{
   grid-template-columns:24px 44px minmax(0,1fr) auto!important
 }
-/* Album Detail track rows: hide redundant per-track thumbnail on both mobile & desktop */
+/* Album Detail track rows: 4 visible columns by default, 5 when offline badge is shown */
 .ui-album-tracks .track-item[data-id],
 .ui-album-tracks:is(.ui-restored-album-list,.ui-track-list) .track-item[data-id]{
-  grid-template-columns:28px minmax(0,1fr) auto auto 32px!important
+  grid-template-columns:26px minmax(0,1fr) auto 28px!important
+}
+.ui-album-tracks .track-item[data-id]:has(>.ui-offline-badge:not([hidden])),
+.ui-album-tracks:is(.ui-restored-album-list,.ui-track-list) .track-item[data-id]:has(>.ui-offline-badge:not([hidden])){
+  grid-template-columns:26px minmax(0,1fr) auto auto 28px!important
 }
 .ui-album-tracks .track-item[data-id]>.track-art{display:none!important}
-/* Non-album track lists (Offline, Search, Playlist detail): show 44x44 cover on mobile too */
+/* Non-album track lists (Offline, Search, Playlist detail): 4 columns by default, 5 when offline badge is shown */
 :not(.ui-album-tracks):is(.ui-restored-album-list,.ui-track-list) .track-item[data-id]>.track-art{
   display:flex!important;
   width:44px!important;
@@ -394,7 +402,10 @@ body:has(.now-playing-bar.visible) .library-scroll-container{margin-bottom:calc(
   display:none!important
 }
 :not(.ui-album-tracks):is(.ui-restored-album-list,.ui-track-list) .track-item[data-id]{
-  grid-template-columns:44px minmax(0,1fr) auto auto 32px!important
+  grid-template-columns:44px minmax(0,1fr) auto 28px!important
+}
+:not(.ui-album-tracks):is(.ui-restored-album-list,.ui-track-list) .track-item[data-id]:has(>.ui-offline-badge:not([hidden])){
+  grid-template-columns:44px minmax(0,1fr) auto auto 28px!important
 }
 
 .track-item:hover,:is(.ui-restored-album-list,.ui-track-list) .track-item[data-id]:hover{
@@ -415,9 +426,14 @@ body:has(.now-playing-bar.visible) .library-scroll-container{margin-bottom:calc(
 :is(.ui-restored-album-list,.ui-track-list) .track-artist{font-size:12px!important;color:rgba(235,235,245,.6)!important;margin-top:2px!important}
 :is(.ui-restored-album-list,.ui-track-list) .track-duration{font-size:12px!important;color:rgba(235,235,245,.58)!important;margin-right:0!important;font-variant-numeric:tabular-nums}
 :is(.ui-restored-album-list,.ui-track-list) .ui-more{
-  width:32px!important;
+  width:28px!important;
+  min-width:28px!important;
   height:36px!important;
   padding:0!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  justify-self:end!important;
   font-size:18px!important;
   color:rgba(235,235,245,.55)!important
 }
@@ -444,6 +460,7 @@ body:has(.player-art:not(.playing)) .ui-current .ui-eq-bars i{animation-play-sta
 
 /* Subtle Apple Music Offline Check Icon (replaces legacy green pill) */
 :is(.ui-restored-album-list,.ui-track-list) .ui-offline-badge{
+  align-self:center!important;
   display:inline-flex!important;
   align-items:center!important;
   justify-content:center!important;
