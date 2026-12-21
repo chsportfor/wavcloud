@@ -206,6 +206,42 @@ class LibraryView {
     const e = this.el.querySelector('#lib-scroll-container');
     e && (e.scrollTop = 0);
   }
+  updateDragAutoScroll(clientY) {
+    if (!Number.isFinite(clientY)) return;
+    this._dragScrollY = clientY;
+    if (this._dragScrollRaf) return;
+    const step = () => {
+      this._dragScrollRaf = 0;
+      const scroller = this.el.querySelector('#lib-scroll-container');
+      if (!scroller || !Number.isFinite(this._dragScrollY)) return;
+      const rect = scroller.getBoundingClientRect();
+      if (!rect || rect.height <= 0) return;
+      const edge = Math.min(88, Math.max(48, rect.height * 0.14));
+      let delta = 0;
+      if (this._dragScrollY < rect.top + edge) {
+        const ratio = Math.min(1, Math.max(0.15, (rect.top + edge - this._dragScrollY) / edge));
+        delta = -Math.ceil(ratio * 18);
+      } else if (this._dragScrollY > rect.bottom - edge) {
+        const ratio = Math.min(1, Math.max(0.15, (this._dragScrollY - (rect.bottom - edge)) / edge));
+        delta = Math.ceil(ratio * 18);
+      }
+      if (delta !== 0) {
+        const before = scroller.scrollTop;
+        scroller.scrollTop += delta;
+        if (scroller.scrollTop !== before) {
+          this._dragScrollRaf = requestAnimationFrame(step);
+        }
+      }
+    };
+    this._dragScrollRaf = requestAnimationFrame(step);
+  }
+  stopDragAutoScroll() {
+    this._dragScrollY = null;
+    if (this._dragScrollRaf) {
+      cancelAnimationFrame(this._dragScrollRaf);
+      this._dragScrollRaf = 0;
+    }
+  }
   show() {
     this.el.classList.add('active');
     this.loadTracks();
@@ -572,6 +608,7 @@ class LibraryView {
       handle.addEventListener('pointermove', (event) => {
         if (!touchDrag || touchDrag.pointerId !== event.pointerId) return;
         event.preventDefault();
+        this.updateDragAutoScroll(event.clientY);
         const over = document
           .elementFromPoint(event.clientX, event.clientY)
           ?.closest('.ui-folder-card[data-category]');
@@ -591,6 +628,7 @@ class LibraryView {
         event.stopPropagation();
         const { from, to } = touchDrag;
         touchDrag = null;
+        this.stopDragAutoScroll();
         item.classList.remove('dragging');
         clearFolderDragClasses();
         if (commit && from !== to && to >= 0) {
@@ -619,12 +657,14 @@ class LibraryView {
       });
       item.addEventListener('dragend', () => {
         draggedFolderIndex = null;
+        this.stopDragAutoScroll();
         item.classList.remove('dragging');
         clearFolderDragClasses();
       });
       item.addEventListener('dragover', (event) => {
         if (draggedFolderIndex === null) return;
         event.preventDefault();
+        this.updateDragAutoScroll(event.clientY);
         clearFolderDragClasses();
         if (index !== draggedFolderIndex) {
           item.classList.add(index > draggedFolderIndex ? 'drag-over-after' : 'drag-over');
@@ -907,6 +947,7 @@ class LibraryView {
           drag.addEventListener('pointermove', (event) => {
             if (!touchDrag || touchDrag.pointerId !== event.pointerId) return;
             event.preventDefault();
+            this.updateDragAutoScroll(event.clientY);
             const over = document
               .elementFromPoint(event.clientX, event.clientY)
               ?.closest('.track-item[data-id]');
@@ -920,20 +961,21 @@ class LibraryView {
             }
             touchDrag.to = toIndex;
           });
-          const finishTouchDrag = (event) => {
+          const finishTouchDrag = (event, commit) => {
             if (!touchDrag || touchDrag.pointerId !== event.pointerId) return;
             event.preventDefault();
             event.stopPropagation();
             const { from, to } = touchDrag;
             touchDrag = null;
+            this.stopDragAutoScroll();
             row.classList.remove('dragging');
             list
               .querySelectorAll('.track-item.drag-over,.track-item.drag-over-after')
               .forEach((item) => item.classList.remove('drag-over', 'drag-over-after'));
-            if (from !== to && to >= 0) this.reorderTracks(tracks, from, to);
+            if (commit && from !== to && to >= 0) this.reorderTracks(tracks, from, to);
           };
-          drag.addEventListener('pointerup', finishTouchDrag);
-          drag.addEventListener('pointercancel', finishTouchDrag);
+          drag.addEventListener('pointerup', (event) => finishTouchDrag(event, true));
+          drag.addEventListener('pointercancel', (event) => finishTouchDrag(event, false));
         }
       }
       const actions = [
@@ -1253,6 +1295,7 @@ class LibraryView {
             }
             if (!albumTouchDrag || albumTouchDrag.pointerId !== event.pointerId) return;
             event.preventDefault();
+            this.updateDragAutoScroll(event.clientY);
             const over = document
               .elementFromPoint(event.clientX, event.clientY)
               ?.closest('.ui-album-card[data-album-key]');
@@ -1270,6 +1313,7 @@ class LibraryView {
             event.preventDefault();
             const { from, to } = albumTouchDrag;
             albumTouchDrag = null;
+            this.stopDragAutoScroll();
             card.classList.remove('dragging');
             clearAlbumDragClasses();
             card._setSuppressClick?.(true);
@@ -1289,12 +1333,14 @@ class LibraryView {
           });
           card.addEventListener('dragend', () => {
             draggedAlbumIndex = null;
+            this.stopDragAutoScroll();
             card.classList.remove('dragging');
             clearAlbumDragClasses();
           });
           card.addEventListener('dragover', (event) => {
             if (draggedAlbumIndex === null) return;
             event.preventDefault();
+            this.updateDragAutoScroll(event.clientY);
             clearAlbumDragClasses();
             if (albumIndex !== draggedAlbumIndex) {
               card.classList.add(
@@ -1458,6 +1504,7 @@ class LibraryView {
                 subHandle.addEventListener('pointermove', (ev) => {
                   if (!touchDrag || touchDrag.pointerId !== ev.pointerId) return;
                   ev.preventDefault();
+                  this.updateDragAutoScroll(ev.clientY);
                   const over = document
                     .elementFromPoint(ev.clientX, ev.clientY)
                     ?.closest('.track-item[data-album]');
@@ -1475,6 +1522,7 @@ class LibraryView {
                   ev.stopPropagation();
                   const { from, to } = touchDrag;
                   touchDrag = null;
+                  this.stopDragAutoScroll();
                   d.classList.remove('dragging');
                   clearSubDrag();
                   if (commit && from !== to && to >= 0) this.reorderAlbums(e, i, from, to);
@@ -1491,6 +1539,7 @@ class LibraryView {
               });
               d.addEventListener('dragend', () => {
                 (d.classList.remove('dragging'),
+                  this.stopDragAutoScroll(),
                   a.querySelectorAll('.track-item').forEach((h) => {
                     h.classList.remove('drag-over', 'drag-over-after');
                   }),
@@ -1498,6 +1547,7 @@ class LibraryView {
               });
               d.addEventListener('dragover', (h) => {
                 h.preventDefault();
+                this.updateDragAutoScroll(h.clientY);
                 const targetIdx = i.indexOf(n);
                 d.classList.remove('drag-over', 'drag-over-after');
                 if (this.draggedIndex !== null && targetIdx !== this.draggedIndex) {
@@ -1664,6 +1714,7 @@ class LibraryView {
         }),
         a.addEventListener('dragend', () => {
           (a.classList.remove('dragging'),
+            this.stopDragAutoScroll(),
             this.el.querySelectorAll('.track-item').forEach((l) => {
               l.classList.remove('drag-over', 'drag-over-after');
             }),
@@ -1671,6 +1722,7 @@ class LibraryView {
         }),
         a.addEventListener('dragover', (l) => {
           l.preventDefault();
+          this.updateDragAutoScroll(l.clientY);
           const targetIndex = i.findIndex((c) => c.id === r.id);
           a.classList.remove('drag-over', 'drag-over-after');
           if (this.draggedIndex !== null && targetIndex !== this.draggedIndex) {
