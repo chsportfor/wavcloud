@@ -3,6 +3,7 @@
 exports.parseTrackMetadata = parseTrackMetadata;
 exports.scanMusicDirectory = scanMusicDirectory;
 exports.indexUploadedTracks = indexUploadedTracks;
+exports.replaceTrackFile = replaceTrackFile;
 exports.getCachedTracks = getCachedTracks;
 exports.getTrackById = getTrackById;
 exports.getArtwork = getArtwork;
@@ -259,6 +260,26 @@ async function indexUploadedTracks(username, files) {
     artworkCache.delete(`${username}:${track.id}`);
   }
   const merged = libraryStore.upsert(username, tracks);
+  await persistLibrary(username, pathModule.join(config.MUSIC_DIR, username));
+  return merged;
+}
+async function replaceTrackFile(username, oldFilePath, newFilePath) {
+  const newTrack = await parseTrackMetadata(newFilePath);
+  if (!newTrack) return null;
+  const fingerprints = fingerprintLibraries.get(username) || new Map();
+  fingerprintLibraries.set(username, fingerprints);
+  const oldId = hashModule.generateId(oldFilePath);
+  fingerprints.delete(oldFilePath);
+  artworkCache.delete(`${username}:${oldId}`);
+  const stat = await fsModule.promises.stat(newFilePath);
+  fingerprints.set(newFilePath, {
+    track: newTrack,
+    size: stat.size,
+    mtimeMs: stat.mtimeMs,
+    artwork: await artworkFingerprint(pathModule.dirname(newFilePath)),
+  });
+  artworkCache.delete(`${username}:${newTrack.id}`);
+  const merged = libraryStore.replace(username, oldId, newTrack);
   await persistLibrary(username, pathModule.join(config.MUSIC_DIR, username));
   return merged;
 }

@@ -53,6 +53,42 @@ const uiRemoteArtworkReady =
       });
 
 const uiHighResArtwork = new Map();
+
+let uiServerArtworkPromise = null;
+function uiRefreshServerArtworkCatalog() {
+  if (typeof w === 'undefined' || !w || !w.token || typeof w.getArtworkCatalog !== 'function') {
+    return Promise.resolve(false);
+  }
+  if (uiServerArtworkPromise) return uiServerArtworkPromise;
+  uiServerArtworkPromise = Promise.resolve()
+    .then(() => w.getArtworkCatalog())
+    .then((catalog) => {
+      if (!catalog || Array.isArray(catalog) || typeof catalog !== 'object') return false;
+      let changed = false;
+      for (const [key, url] of Object.entries(catalog)) {
+        if (
+          typeof key === 'string' &&
+          typeof url === 'string' &&
+          /^https:\/\//i.test(url) &&
+          uiVerifiedArtwork[key] !== url
+        ) {
+          uiVerifiedArtwork[key] = url;
+          changed = true;
+        }
+      }
+      if (changed && typeof localStorage !== 'undefined') {
+        try {
+          localStorage.setItem('wavcloud_artwork_catalog', JSON.stringify(uiVerifiedArtwork));
+        } catch {}
+      }
+      return changed;
+    })
+    .catch(() => false)
+    .finally(() => {
+      uiServerArtworkPromise = null;
+    });
+  return uiServerArtworkPromise;
+}
 const uiHighResArtworkPending = new Map();
 const uiHighResArtworkCallbacks = new Map();
 const uiHighResArtworkStarts = new Map();
@@ -194,6 +230,8 @@ function uiUpgradeArtworkBackground(element, track, backgroundElement) {
       element.dataset.highResolutionUrl = url;
       const cssUrl = `url("${url}")`;
       element.style.backgroundImage = cssUrl;
+      element.style.backgroundSize = 'cover';
+      element.style.backgroundPosition = 'center';
       element.dataset.artworkLoaded = cssUrl;
       element.replaceChildren();
       if (backgroundElement) backgroundElement.style.backgroundImage = cssUrl;

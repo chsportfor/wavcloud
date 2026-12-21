@@ -27,3 +27,14 @@ test('failed scans preserve the library and uploads and permit a new scan', () =
     assert.deepEqual(store.tracks('a').map(t => t.id), ['old', 'new']);
     store.cancelScan(replacement);
 });
+
+test('replace removes the old track and keeps the new track across an active scan', () => {
+    const store = createLibraryStore();
+    store.upsert('a', [{ id: 'wav-1', title: 'song' }]);
+    const scan = store.beginScan('a');
+    store.replace('a', 'wav-1', { id: 'flac-1', title: 'song' });
+    assert.equal(store.track('a', 'wav-1'), undefined);
+    assert.equal(store.track('a', 'flac-1').id, 'flac-1');
+    store.commitScan(scan, [{ id: 'wav-1', title: 'stale-wav' }, { id: 'other', title: 'other' }]);
+    assert.deepEqual(store.tracks('a').map(t => t.id), ['other', 'flac-1']);
+});

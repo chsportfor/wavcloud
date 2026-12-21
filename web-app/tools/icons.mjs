@@ -1,6 +1,6 @@
 import { deflateSync } from 'node:zlib';
 
-// Rasterize the repository's simple waveform icon without a build dependency.
+// Rasterize the WavCloud cloud-dark waveform icon without a build dependency.
 function crc32(bytes) {
   let crc = 0xffffffff;
   for (const byte of bytes) {
@@ -16,18 +16,27 @@ function chunk(type, data) {
   crc.writeUInt32BE(crc32(Buffer.concat([tag, data])));
   return Buffer.concat([size, tag, data, crc]);
 }
+function lerp(a, b, t) {
+  return Math.round(a + (b - a) * t);
+}
 export function createIcon(size) {
   const rows = Buffer.alloc((size * 3 + 1) * size);
-  const bars = [[128, 248, 280], [192, 200, 328], [256, 144, 384], [320, 200, 328], [384, 248, 280]];
+  const bars = [[128, 232, 280], [192, 188, 324], [256, 140, 372], [320, 188, 324], [384, 232, 280]];
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const px = (x + .5) * 512 / size, py = (y + .5) * 512 / size;
+      const px = (x + 0.5) * 512 / size, py = (y + 0.5) * 512 / size;
+      const bgT = Math.min(1, Math.max(0, (px + py) / 1024));
       const wave = bars.some(([bx, top, bottom]) => {
         const closest = Math.max(top, Math.min(bottom, py));
-        return (px - bx) ** 2 + (py - closest) ** 2 <= 15 ** 2;
+        return (px - bx) ** 2 + (py - closest) ** 2 <= 16 ** 2;
       });
       const offset = y * (size * 3 + 1) + 1 + x * 3;
-      rows.set(wave ? [128, 153, 255] : [17, 22, 33], offset);
+      if (wave) {
+        const wt = Math.min(1, Math.max(0, (px - 128 + py - 128) / 512));
+        rows.set([lerp(90, 10, wt), lerp(200, 132, wt), lerp(250, 255, wt)], offset);
+      } else {
+        rows.set([lerp(12, 21, bgT), lerp(19, 34, bgT), lerp(34, 56, bgT)], offset);
+      }
     }
   }
   const header = Buffer.alloc(13);

@@ -32,6 +32,23 @@ function createApplication(electron, stateFile) {
     recovering = false;
     window.loadURL(SERVICE_URL).catch(recover);
   };
+  const syncServerIcon = () => {
+    if (typeof fetch !== 'function' || typeof nativeImage?.createFromBuffer !== 'function') return;
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timeout = setTimeout(() => controller?.abort(), 5000);
+    const iconUrl = new URL('/icons/icon-192.png', SERVICE_URL).href;
+    fetch(iconUrl, { cache: 'no-cache', ...(controller ? { signal: controller.signal } : {}) })
+      .then(async response => {
+        if (!response.ok || !/^image\/png\b/i.test(response.headers.get('content-type') || '')) return;
+        const buffer = Buffer.from(await response.arrayBuffer());
+        const remoteIcon = nativeImage.createFromBuffer(buffer);
+        if (!remoteIcon || remoteIcon.isEmpty()) return;
+        if (window && !window.isDestroyed() && typeof window.setIcon === 'function') window.setIcon(remoteIcon);
+        if (tray && typeof tray.setImage === 'function') tray.setImage(remoteIcon.resize({ width: 32, height: 32 }));
+      })
+      .catch(() => {})
+      .finally(() => clearTimeout(timeout));
+  };
   const quit = () => { quitting = true; app.quit(); };
 
   function start() {
@@ -39,10 +56,11 @@ function createApplication(electron, stateFile) {
     const bounds = windowBounds(state, displays);
     window = new BrowserWindow({
       ...bounds, minWidth: Math.min(600, bounds.width), minHeight: Math.min(480, bounds.height),
-      title: 'WavCloud', icon, backgroundColor: '#090c12', show: false,
+      title: 'WavCloud', icon, backgroundColor: '#090c12', autoHideMenuBar: true, show: false,
       webPreferences: { partition: 'persist:wavcloud', nodeIntegration: false, nodeIntegrationInWorker: false,
         contextIsolation: true, sandbox: true, webSecurity: true, webviewTag: false, backgroundThrottling: false }
     });
+    if (typeof window.setMenuBarVisibility === 'function') window.setMenuBarVisibility(false);
     if (state.maximized === true) window.maximize();
     window.once('ready-to-show', show);
     window.on('close', event => {
@@ -108,6 +126,7 @@ function createApplication(electron, stateFile) {
     app.on('before-quit', () => { quitting = true; save(); stopBlocker(); });
     app.on('will-quit', () => { tray?.destroy(); });
     reload();
+    syncServerIcon();
     return window;
   }
   return { start };

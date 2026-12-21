@@ -68,6 +68,17 @@ self.addEventListener('fetch', event => {
       const cache = await caches.open(SHELL_CACHE);
       return await cache.match('/index.html') || Response.error();
     }));
+  } else if (url.pathname.startsWith('/icons/')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(SHELL_CACHE);
+      try {
+        const response = await fetch(request, { cache: 'no-cache' });
+        if (response.ok) await cache.put(url.pathname, response.clone());
+        return response;
+      } catch {
+        return await cache.match(url.pathname) || Response.error();
+      }
+    })());
   } else if (SHELL_FILES.includes(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(SHELL_CACHE);

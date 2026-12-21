@@ -8,7 +8,8 @@ const fsModule = require('fs');
 const pathModule = require('path');
 const promisesModule = require('stream/promises');
 const { randomUUID } = require('node:crypto');
-const { publishUpload } = require('../services/audio-files');
+const { publishUpload, createWavConversionQueue } = require('../services/audio-files');
+const { getArtworkCatalogService } = require('../services/artwork-catalog');
 const { validFolderName } = require('../utils/request-validation');
 // Root music directory: /mnt/music/<username>/음악 앨범
 function getMusicRoot(username) {
@@ -24,6 +25,15 @@ function isSafeSubPath(parent, child) {
   return !!(relative && !relative.startsWith('..') && !pathModule.isAbsolute(relative));
 }
 async function uploadRoutes(fastify) {
+  const wavConversionQueue = createWavConversionQueue({
+    onConverted: async (username, wavPath, flacPath) => {
+      await metadataModule.replaceTrackFile(username, wavPath, flacPath);
+      fastify.log.info({ username, wavPath, flacPath }, 'Background WAV to FLAC conversion completed');
+    },
+    onError: (error, job) => {
+      fastify.log.warn({ err: error, ...job }, 'Background WAV to FLAC conversion failed');
+    },
+  });
   fastify.addHook('preHandler', authModule.authMiddleware);
   // GET /api/upload/folders — Return folder structure as JSON
   fastify.get('/folders', async (request, reply) => {
@@ -137,6 +147,12 @@ async function uploadRoutes(fastify) {
         const finalFilePath = await publishUpload(temporary, filePath);
         uploadedFiles.push(finalFilePath);
         await metadataModule.indexUploadedTracks(username, [finalFilePath]);
+        if (pathModule.extname(finalFilePath).toLowerCase() === '.wav') {
+          wavConversionQueue.enqueue(username, finalFilePath);
+        }
+      }
+      if (album) {
+        getArtworkCatalogService().enqueueLookup(category, album);
       }
       return reply.send({
         success: true,

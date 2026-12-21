@@ -6,6 +6,7 @@ const metadataModule = require('../services/metadata');
 const configModule = require('../config');
 const pathModule = require('path');
 const { scanJobs, libraryStatus } = require('../services/library-manager');
+const { getArtworkCatalogService } = require('../services/artwork-catalog');
 async function trackRoutes(fastify) {
   fastify.addHook('preHandler', authModule.authMiddleware);
   fastify.get('/', async (request, reply) => {
@@ -40,6 +41,10 @@ async function trackRoutes(fastify) {
   fastify.get('/scan/status', async (request, reply) => {
     reply.header('Cache-Control', 'no-store');
     return reply.send(libraryStatus(request.user.username));
+  });
+  fastify.get('/artwork-catalog', async (_request, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    return reply.send(await getArtworkCatalogService().getAll());
   });
   fastify.get('/:id', async (request, reply) => {
     const username = request.user.username;

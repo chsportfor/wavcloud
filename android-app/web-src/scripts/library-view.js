@@ -272,33 +272,74 @@ class LibraryView {
       { category: t, album: s }
     );
   }
+  sortBySavedOrder(storageKey, items, getName = (item) => item) {
+    const compare = (a, b) =>
+      String(getName(a)).localeCompare(String(getName(b)), 'ko', {
+        numeric: true,
+        sensitivity: 'base',
+      });
+    let saved = null;
+    try {
+      const raw = localStorage.getItem(storageKey);
+      saved = raw ? JSON.parse(raw) : null;
+    } catch {
+      saved = null;
+    }
+    if (!Array.isArray(saved) || !saved.length) return items.sort(compare);
+    return items.sort((a, b) => {
+      const ia = saved.indexOf(getName(a));
+      const ib = saved.indexOf(getName(b));
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return compare(a, b);
+    });
+  }
+  sortByFolderOrder(items, getName = (item) => item) {
+    return this.sortBySavedOrder('cm_folder_order', items, getName);
+  }
+  reorderAlbums(category, albumNames, fromIndex, toIndex) {
+    const list = [...albumNames];
+    if (
+      fromIndex === toIndex ||
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= list.length ||
+      toIndex >= list.length
+    )
+      return;
+    const [moved] = list.splice(fromIndex, 1);
+    if (!moved) return;
+    list.splice(toIndex, 0, moved);
+    localStorage.setItem(`cm_album_order_${category}`, JSON.stringify(list));
+    this.lastMovedAlbumKey = `${category}///${moved}`;
+    this.render();
+  }
+  reorderCategories(categoryNames, fromIndex, toIndex) {
+    const list = [...categoryNames];
+    if (
+      fromIndex === toIndex ||
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= list.length ||
+      toIndex >= list.length
+    )
+      return;
+    const [moved] = list.splice(fromIndex, 1);
+    if (!moved) return;
+    list.splice(toIndex, 0, moved);
+    localStorage.setItem('cm_folder_order', JSON.stringify(list));
+    this.folders = list;
+    this.lastMovedCategory = moved;
+    this.render();
+  }
   extractFolders() {
     const e = new Set();
     this.tracks.forEach((i) => {
       const { category: r } = this.getTrackLocation(i);
       r && e.add(r);
     });
-    const t = Array.from(e),
-      s = localStorage.getItem('cm_folder_order');
-    if (s)
-      try {
-        const i = JSON.parse(s);
-        t.sort((r, a) => {
-          const n = i.indexOf(r),
-            o = i.indexOf(a);
-          return n !== -1 && o !== -1
-            ? n - o
-            : n !== -1
-              ? -1
-              : o !== -1
-                ? 1
-                : r.localeCompare(a, void 0, { numeric: !0, sensitivity: 'base' });
-        });
-      } catch {
-        t.sort((i, r) => i.localeCompare(r, void 0, { numeric: !0, sensitivity: 'base' }));
-      }
-    else t.sort((i, r) => i.localeCompare(r, void 0, { numeric: !0, sensitivity: 'base' }));
-    this.folders = t;
+    this.folders = this.sortByFolderOrder(Array.from(e));
   }
   render() {
     this.trackRenderVersion = (this.trackRenderVersion || 0) + 1;
@@ -490,12 +531,75 @@ class LibraryView {
     heading.append(uiText('h2', '', '폴더'), uiText('span', '', `${this.folders.length}개의 폴더`));
     this.trackListEl.append(heading);
     const container = uiText('div', 'ui-folder-list', '');
-    this.folders.forEach((folderName) => {
+    const folderNames = [...this.folders];
+    let draggedFolderIndex = null;
+    const clearFolderDragClasses = () => {
+      container
+        .querySelectorAll('.ui-folder-card.drag-over,.ui-folder-card.drag-over-after')
+        .forEach((el) => el.classList.remove('drag-over', 'drag-over-after'));
+    };
+    folderNames.forEach((folderName, index) => {
       const folderTracks = this.tracks.filter((t) =>
         t.filePath.split(/[/\\]/).includes(folderName),
       );
       const count = folderTracks.length;
-      const item = uiButton('', 'ui-folder-card', null);
+      const item = uiText('div', 'ui-folder-card', '');
+      item.setAttribute('role', 'button');
+      item.tabIndex = 0;
+      item.setAttribute('draggable', 'true');
+      item.dataset.category = folderName;
+      let suppressClick = false;
+      if (this.lastMovedCategory === folderName) {
+        this.lastMovedCategory = null;
+        item.classList.add('ui-track-moved');
+        setTimeout(() => item.classList.remove('ui-track-moved'), 700);
+      }
+      const handle = uiText('span', 'ui-folder-drag-handle', '');
+      handle.setAttribute('aria-label', `${folderName} 순서 변경`);
+      handle.title = '드래그해서 순서 변경';
+      handle.innerHTML =
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="9" x2="19" y2="9"></line><line x1="5" y1="15" x2="19" y2="15"></line></svg>';
+      let touchDrag = null;
+      handle.addEventListener('click', (event) => event.stopPropagation());
+      handle.addEventListener('pointerdown', (event) => {
+        if (event.pointerType === 'mouse') return;
+        event.preventDefault();
+        event.stopPropagation();
+        touchDrag = { pointerId: event.pointerId, from: index, to: index };
+        handle.setPointerCapture?.(event.pointerId);
+        item.classList.add('dragging');
+      });
+      handle.addEventListener('pointermove', (event) => {
+        if (!touchDrag || touchDrag.pointerId !== event.pointerId) return;
+        event.preventDefault();
+        const over = document
+          .elementFromPoint(event.clientX, event.clientY)
+          ?.closest('.ui-folder-card[data-category]');
+        if (!over || over.parentElement !== container) return;
+        clearFolderDragClasses();
+        const toIndex = [...container.querySelectorAll('.ui-folder-card[data-category]')].indexOf(
+          over,
+        );
+        if (toIndex !== touchDrag.from && toIndex >= 0) {
+          over.classList.add(toIndex > touchDrag.from ? 'drag-over-after' : 'drag-over');
+        }
+        touchDrag.to = toIndex;
+      });
+      const finishTouchDrag = (event, commit) => {
+        if (!touchDrag || touchDrag.pointerId !== event.pointerId) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const { from, to } = touchDrag;
+        touchDrag = null;
+        item.classList.remove('dragging');
+        clearFolderDragClasses();
+        if (commit && from !== to && to >= 0) {
+          suppressClick = true;
+          this.reorderCategories(folderNames, from, to);
+        }
+      };
+      handle.addEventListener('pointerup', (event) => finishTouchDrag(event, true));
+      handle.addEventListener('pointercancel', (event) => finishTouchDrag(event, false));
       const folderIcon = uiText('div', 'ui-folder-icon', '');
       folderIcon.innerHTML =
         '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>';
@@ -504,8 +608,47 @@ class LibraryView {
       const arrow = uiText('div', 'ui-folder-arrow', '');
       arrow.innerHTML =
         '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>';
-      item.append(folderIcon, info, arrow);
-      item.addEventListener('click', () => {
+      item.append(handle, folderIcon, info, arrow);
+      item.addEventListener('dragstart', (event) => {
+        draggedFolderIndex = index;
+        item.classList.add('dragging');
+        if (event.dataTransfer) {
+          event.dataTransfer.effectAllowed = 'move';
+          event.dataTransfer.setData('text/plain', folderName);
+        }
+      });
+      item.addEventListener('dragend', () => {
+        draggedFolderIndex = null;
+        item.classList.remove('dragging');
+        clearFolderDragClasses();
+      });
+      item.addEventListener('dragover', (event) => {
+        if (draggedFolderIndex === null) return;
+        event.preventDefault();
+        clearFolderDragClasses();
+        if (index !== draggedFolderIndex) {
+          item.classList.add(index > draggedFolderIndex ? 'drag-over-after' : 'drag-over');
+        }
+      });
+      item.addEventListener('dragleave', () => {
+        item.classList.remove('drag-over', 'drag-over-after');
+      });
+      item.addEventListener('drop', (event) => {
+        event.preventDefault();
+        clearFolderDragClasses();
+        const from =
+          draggedFolderIndex !== null
+            ? draggedFolderIndex
+            : folderNames.indexOf(event.dataTransfer?.getData('text/plain') || '');
+        if (from !== -1 && from !== index) {
+          this.reorderCategories(folderNames, from, index);
+        }
+      });
+      const openFolder = () => {
+        if (suppressClick) {
+          suppressClick = false;
+          return;
+        }
         this.activeDetailView = { type: 'folder', name: folderName };
         history.pushState(
           {
@@ -517,6 +660,13 @@ class LibraryView {
           '',
         );
         this.render();
+      };
+      item.addEventListener('click', openFolder);
+      item.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openFolder();
+        }
       });
       container.appendChild(item);
     });
@@ -762,10 +912,13 @@ class LibraryView {
               ?.closest('.track-item[data-id]');
             if (!over || over.parentElement !== row.parentElement) return;
             list
-              .querySelectorAll('.track-item.drag-over')
-              .forEach((item) => item.classList.remove('drag-over'));
-            over.classList.add('drag-over');
-            touchDrag.to = [...list.querySelectorAll('.track-item[data-id]')].indexOf(over);
+              .querySelectorAll('.track-item.drag-over,.track-item.drag-over-after')
+              .forEach((item) => item.classList.remove('drag-over', 'drag-over-after'));
+            const toIndex = [...list.querySelectorAll('.track-item[data-id]')].indexOf(over);
+            if (toIndex !== touchDrag.from && toIndex >= 0) {
+              over.classList.add(toIndex > touchDrag.from ? 'drag-over-after' : 'drag-over');
+            }
+            touchDrag.to = toIndex;
           });
           const finishTouchDrag = (event) => {
             if (!touchDrag || touchDrag.pointerId !== event.pointerId) return;
@@ -775,8 +928,8 @@ class LibraryView {
             touchDrag = null;
             row.classList.remove('dragging');
             list
-              .querySelectorAll('.track-item.drag-over')
-              .forEach((item) => item.classList.remove('drag-over'));
+              .querySelectorAll('.track-item.drag-over,.track-item.drag-over-after')
+              .forEach((item) => item.classList.remove('drag-over', 'drag-over-after'));
             if (from !== to && to >= 0) this.reorderTracks(tracks, from, to);
           };
           drag.addEventListener('pointerup', finishTouchDrag);
@@ -824,6 +977,11 @@ class LibraryView {
       });
       more.setAttribute('aria-label', '곡 메뉴');
       row.append(more);
+      if (this.lastMovedTrackId && String(row.dataset.id) === String(this.lastMovedTrackId)) {
+        this.lastMovedTrackId = null;
+        row.classList.add('ui-track-moved');
+        setTimeout(() => row.classList.remove('ui-track-moved'), 700);
+      }
       const rowTrack = tracks.find((track) => String(track.id) === String(row.dataset.id));
       const rowArtwork = row.querySelector('.track-art');
       if (rowTrack && rowArtwork) {
@@ -839,6 +997,7 @@ class LibraryView {
     const moved = tracks.splice(fromIndex, 1)[0];
     if (!moved) return;
     tracks.splice(toIndex, 0, moved);
+    this.lastMovedTrackId = moved.id;
     localStorage.setItem(
       uiTrackOrderStorageKey(context),
       JSON.stringify(tracks.map((track) => track.id)),
@@ -880,10 +1039,10 @@ class LibraryView {
     const result = [];
     for (const [category, albumMap] of catMap.entries()) {
       const albums = [...albumMap.values()];
-      albums.sort((a, b) => a.title.localeCompare(b.title, 'ko'));
+      this.sortBySavedOrder(`cm_album_order_${category}`, albums, (item) => item.title);
       result.push({ category, albums });
     }
-    result.sort((a, b) => a.category.localeCompare(b.category, 'ko'));
+    this.sortByFolderOrder(result, (item) => item.category);
     return result;
   }
   renderAlbumsGrid() {
@@ -907,6 +1066,12 @@ class LibraryView {
       { value: 'all', label: '전체' },
       ...categoryNames.map((name) => ({ value: name, label: name })),
     ];
+    let draggedChipIndex = null;
+    const clearChipDragClasses = () => {
+      categoryFilter
+        .querySelectorAll('.ui-chip-btn.drag-over-left,.ui-chip-btn.drag-over-right')
+        .forEach((el) => el.classList.remove('drag-over-left', 'drag-over-right'));
+    };
     filterOptions.forEach((option) => {
       const button = uiButton(
         option.label,
@@ -919,6 +1084,46 @@ class LibraryView {
         },
       );
       button.setAttribute('aria-pressed', String(option.value === selectedCategory));
+      if (option.value !== 'all' && categoryNames.length > 1) {
+        const catIdx = categoryNames.indexOf(option.value);
+        button.setAttribute('draggable', 'true');
+        button.title = '드래그해서 대분류 순서 변경';
+        button.addEventListener('dragstart', (event) => {
+          draggedChipIndex = catIdx;
+          button.classList.add('dragging');
+          if (event.dataTransfer) {
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', option.value);
+          }
+        });
+        button.addEventListener('dragend', () => {
+          draggedChipIndex = null;
+          button.classList.remove('dragging');
+          clearChipDragClasses();
+        });
+        button.addEventListener('dragover', (event) => {
+          if (draggedChipIndex === null) return;
+          event.preventDefault();
+          clearChipDragClasses();
+          if (catIdx !== draggedChipIndex) {
+            button.classList.add(catIdx > draggedChipIndex ? 'drag-over-right' : 'drag-over-left');
+          }
+        });
+        button.addEventListener('dragleave', () => {
+          button.classList.remove('drag-over-left', 'drag-over-right');
+        });
+        button.addEventListener('drop', (event) => {
+          event.preventDefault();
+          clearChipDragClasses();
+          const from =
+            draggedChipIndex !== null
+              ? draggedChipIndex
+              : categoryNames.indexOf(event.dataTransfer?.getData('text/plain') || '');
+          if (from !== -1 && from !== catIdx) {
+            this.reorderCategories(categoryNames, from, catIdx);
+          }
+        });
+      }
       categoryFilter.append(button);
     });
     this.trackListEl.append(categoryFilter);
@@ -927,7 +1132,12 @@ class LibraryView {
       const sourceCover = album.tracks.find((t) => t.hasArtwork) || album.tracks[0];
       const cover = sourceCover ? { ...sourceCover, album: album.title } : sourceCover;
       const artist = album.tracks[0]?.artist || '아티스트 미상';
-      const card = uiButton('', 'ui-album-card', () => {
+      let suppressAlbumClick = false;
+      const openAlbum = () => {
+        if (suppressAlbumClick) {
+          suppressAlbumClick = false;
+          return;
+        }
         this.scrollToTop();
         this.activeDetailView = {
           type: 'album',
@@ -942,7 +1152,20 @@ class LibraryView {
         );
         this.render();
         requestAnimationFrame(() => this.scrollToTop());
+      };
+      const card = uiText('div', 'ui-album-card', '');
+      card.setAttribute('role', 'button');
+      card.tabIndex = 0;
+      card.addEventListener('click', openAlbum);
+      card.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openAlbum();
+        }
       });
+      card._setSuppressClick = (value) => {
+        suppressAlbumClick = value;
+      };
       card.append(
         uiCover(cover, 'ui-album-cover'),
         uiText('span', 'ui-album-title', album.title),
@@ -955,14 +1178,148 @@ class LibraryView {
       selectedCategory === 'all'
         ? catData
         : catData.filter((group) => group.category === selectedCategory);
-    visibleGroups.forEach((group) => {
+    visibleGroups.forEach((group, groupIndex) => {
       const heading = uiText('div', 'ui-collection-heading', '');
-      heading.append(
-        uiText('h2', '', group.category),
-        uiText('span', '', `앨범 ${group.albums.length}개`),
-      );
+      if (this.lastMovedCategory === group.category) {
+        this.lastMovedCategory = null;
+        heading.classList.add('ui-track-moved');
+        setTimeout(() => heading.classList.remove('ui-track-moved'), 700);
+      }
+      const meta = uiText('div', 'ui-category-heading-meta', '');
+      meta.append(uiText('span', '', `앨범 ${group.albums.length}개`));
+      if (selectedCategory === 'all' && visibleGroups.length > 1) {
+        const moveControls = uiText('div', 'ui-category-move-controls', '');
+        const upBtn = uiButton('↑', 'ui-category-move-btn', () =>
+          this.reorderCategories(categoryNames, groupIndex, groupIndex - 1),
+        );
+        upBtn.disabled = groupIndex === 0;
+        upBtn.setAttribute('aria-label', `${group.category} 위로 이동`);
+        const downBtn = uiButton('↓', 'ui-category-move-btn', () =>
+          this.reorderCategories(categoryNames, groupIndex, groupIndex + 1),
+        );
+        downBtn.disabled = groupIndex === visibleGroups.length - 1;
+        downBtn.setAttribute('aria-label', `${group.category} 아래로 이동`);
+        moveControls.append(upBtn, downBtn);
+        meta.append(moveControls);
+      }
+      heading.append(uiText('h2', '', group.category), meta);
       const grid = uiText('div', 'ui-album-grid', '');
-      group.albums.forEach((album) => grid.append(createAlbumCard(album)));
+      const albumNames = group.albums.map((album) => album.title);
+      let draggedAlbumIndex = null;
+      const clearAlbumDragClasses = () => {
+        grid
+          .querySelectorAll('.ui-album-card.drag-over-left,.ui-album-card.drag-over-right')
+          .forEach((el) => el.classList.remove('drag-over-left', 'drag-over-right'));
+      };
+      group.albums.forEach((album, albumIndex) => {
+        const card = createAlbumCard(album);
+        if (this.lastMovedAlbumKey === album.key) {
+          this.lastMovedAlbumKey = null;
+          card.classList.add('ui-track-moved');
+          setTimeout(() => card.classList.remove('ui-track-moved'), 700);
+        }
+        if (group.albums.length > 1) {
+          card.setAttribute('draggable', 'true');
+          card.dataset.albumKey = album.key;
+          let longPressTimer = null;
+          let albumTouchDrag = null;
+          let startX = 0;
+          let startY = 0;
+          const cancelLongPress = () => {
+            if (longPressTimer) {
+              clearTimeout(longPressTimer);
+              longPressTimer = null;
+            }
+          };
+          card.addEventListener('pointerdown', (event) => {
+            if (event.pointerType === 'mouse') return;
+            startX = event.clientX;
+            startY = event.clientY;
+            cancelLongPress();
+            longPressTimer = setTimeout(() => {
+              longPressTimer = null;
+              albumTouchDrag = { pointerId: event.pointerId, from: albumIndex, to: albumIndex };
+              card.setPointerCapture?.(event.pointerId);
+              card.classList.add('dragging');
+              navigator.vibrate?.(15);
+            }, 220);
+          });
+          card.addEventListener('pointermove', (event) => {
+            if (longPressTimer) {
+              if (Math.hypot(event.clientX - startX, event.clientY - startY) > 8) {
+                cancelLongPress();
+              }
+              return;
+            }
+            if (!albumTouchDrag || albumTouchDrag.pointerId !== event.pointerId) return;
+            event.preventDefault();
+            const over = document
+              .elementFromPoint(event.clientX, event.clientY)
+              ?.closest('.ui-album-card[data-album-key]');
+            if (!over || over.parentElement !== grid) return;
+            clearAlbumDragClasses();
+            const toIdx = [...grid.querySelectorAll('.ui-album-card[data-album-key]')].indexOf(over);
+            if (toIdx !== albumTouchDrag.from && toIdx >= 0) {
+              over.classList.add(toIdx > albumTouchDrag.from ? 'drag-over-right' : 'drag-over-left');
+            }
+            albumTouchDrag.to = toIdx;
+          });
+          const finishAlbumTouch = (event, commit) => {
+            cancelLongPress();
+            if (!albumTouchDrag || albumTouchDrag.pointerId !== event.pointerId) return;
+            event.preventDefault();
+            const { from, to } = albumTouchDrag;
+            albumTouchDrag = null;
+            card.classList.remove('dragging');
+            clearAlbumDragClasses();
+            card._setSuppressClick?.(true);
+            if (commit && from !== to && to >= 0) {
+              this.reorderAlbums(group.category, albumNames, from, to);
+            }
+          };
+          card.addEventListener('pointerup', (event) => finishAlbumTouch(event, true));
+          card.addEventListener('pointercancel', (event) => finishAlbumTouch(event, false));
+          card.addEventListener('dragstart', (event) => {
+            draggedAlbumIndex = albumIndex;
+            card.classList.add('dragging');
+            if (event.dataTransfer) {
+              event.dataTransfer.effectAllowed = 'move';
+              event.dataTransfer.setData('text/plain', album.key);
+            }
+          });
+          card.addEventListener('dragend', () => {
+            draggedAlbumIndex = null;
+            card.classList.remove('dragging');
+            clearAlbumDragClasses();
+          });
+          card.addEventListener('dragover', (event) => {
+            if (draggedAlbumIndex === null) return;
+            event.preventDefault();
+            clearAlbumDragClasses();
+            if (albumIndex !== draggedAlbumIndex) {
+              card.classList.add(
+                albumIndex > draggedAlbumIndex ? 'drag-over-right' : 'drag-over-left',
+              );
+            }
+          });
+          card.addEventListener('dragleave', () => {
+            card.classList.remove('drag-over-left', 'drag-over-right');
+          });
+          card.addEventListener('drop', (event) => {
+            event.preventDefault();
+            clearAlbumDragClasses();
+            const rawKey = event.dataTransfer?.getData('text/plain') || '';
+            const from =
+              draggedAlbumIndex !== null
+                ? draggedAlbumIndex
+                : group.albums.findIndex((item) => item.key === rawKey);
+            if (from !== -1 && from !== albumIndex) {
+              this.reorderAlbums(group.category, albumNames, from, albumIndex);
+            }
+          });
+        }
+        grid.append(card);
+      });
       this.trackListEl.append(heading, grid);
     });
   }
@@ -1009,26 +1366,7 @@ class LibraryView {
             const { category: o, album: l } = this.getTrackLocation(n);
             o === e && (l ? t.add(l) : s.push(n));
           });
-          const i = Array.from(t),
-            r = localStorage.getItem(`cm_album_order_${e}`);
-          if (r)
-            try {
-              const n = JSON.parse(r);
-              i.sort((o, l) => {
-                const c = n.indexOf(o),
-                  f = n.indexOf(l);
-                return c !== -1 && f !== -1
-                  ? c - f
-                  : c !== -1
-                    ? -1
-                    : f !== -1
-                      ? 1
-                      : o.localeCompare(l, void 0, { numeric: !0, sensitivity: 'base' });
-              });
-            } catch {
-              i.sort((n, o) => n.localeCompare(o, void 0, { numeric: !0, sensitivity: 'base' }));
-            }
-          else i.sort((n, o) => n.localeCompare(o, void 0, { numeric: !0, sensitivity: 'base' }));
+          const i = this.sortBySavedOrder(`cm_album_order_${e}`, Array.from(t));
           if (i.length === 0 && s.length === 0) {
             this.trackListEl.innerHTML =
               '<div style="text-align:center; padding: 40px; color: var(--text-secondary);">수록곡이나 앨범이 없습니다.</div>';
@@ -1055,10 +1393,10 @@ class LibraryView {
               d.className = 'track-item glass';
               d.setAttribute('draggable', 'true');
               d.setAttribute('data-album', n);
-              d.style.gridTemplateColumns = '30px 40px 1fr auto';
+              d.style.gridTemplateColumns = '32px 44px minmax(0,1fr) auto';
               d.style.cursor = 'pointer';
               d.innerHTML = `
-            <div class="drag-handle" style="margin-right: 5px; color: rgba(255,255,255,0.2); cursor: grab; display: flex; align-items: center;">
+            <div class="drag-handle" style="width: 32px; height: 40px; color: rgba(235,235,245,0.45); cursor: grab; display: flex; align-items: center; justify-content: center; touch-action: none;">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
             </div>
             ${f}
@@ -1095,6 +1433,55 @@ class LibraryView {
                   ),
                   this.render());
               });
+              if (this.lastMovedAlbumKey === `${e}///${n}`) {
+                this.lastMovedAlbumKey = null;
+                d.classList.add('ui-track-moved');
+                setTimeout(() => d.classList.remove('ui-track-moved'), 700);
+              }
+              const subHandle = d.querySelector('.drag-handle');
+              if (subHandle) {
+                let touchDrag = null;
+                const clearSubDrag = () =>
+                  a
+                    .querySelectorAll('.track-item.drag-over,.track-item.drag-over-after')
+                    .forEach((el) => el.classList.remove('drag-over', 'drag-over-after'));
+                subHandle.addEventListener('click', (ev) => ev.stopPropagation());
+                subHandle.addEventListener('pointerdown', (ev) => {
+                  if (ev.pointerType === 'mouse') return;
+                  ev.preventDefault();
+                  ev.stopPropagation();
+                  const fromIdx = i.indexOf(n);
+                  touchDrag = { pointerId: ev.pointerId, from: fromIdx, to: fromIdx };
+                  subHandle.setPointerCapture?.(ev.pointerId);
+                  d.classList.add('dragging');
+                });
+                subHandle.addEventListener('pointermove', (ev) => {
+                  if (!touchDrag || touchDrag.pointerId !== ev.pointerId) return;
+                  ev.preventDefault();
+                  const over = document
+                    .elementFromPoint(ev.clientX, ev.clientY)
+                    ?.closest('.track-item[data-album]');
+                  if (!over || over.parentElement !== a) return;
+                  clearSubDrag();
+                  const toIdx = i.indexOf(over.dataset.album);
+                  if (toIdx !== touchDrag.from && toIdx >= 0) {
+                    over.classList.add(toIdx > touchDrag.from ? 'drag-over-after' : 'drag-over');
+                  }
+                  touchDrag.to = toIdx;
+                });
+                const finishSubTouch = (ev, commit) => {
+                  if (!touchDrag || touchDrag.pointerId !== ev.pointerId) return;
+                  ev.preventDefault();
+                  ev.stopPropagation();
+                  const { from, to } = touchDrag;
+                  touchDrag = null;
+                  d.classList.remove('dragging');
+                  clearSubDrag();
+                  if (commit && from !== to && to >= 0) this.reorderAlbums(e, i, from, to);
+                };
+                subHandle.addEventListener('pointerup', (ev) => finishSubTouch(ev, true));
+                subHandle.addEventListener('pointercancel', (ev) => finishSubTouch(ev, false));
+              }
               d.addEventListener('dragstart', (h) => {
                 ((this.draggedIndex = i.indexOf(n)),
                   d.classList.add('dragging'),
@@ -1105,30 +1492,30 @@ class LibraryView {
               d.addEventListener('dragend', () => {
                 (d.classList.remove('dragging'),
                   a.querySelectorAll('.track-item').forEach((h) => {
-                    h.classList.remove('drag-over');
+                    h.classList.remove('drag-over', 'drag-over-after');
                   }),
                   (this.draggedIndex = null));
               });
               d.addEventListener('dragover', (h) => {
-                (h.preventDefault(), d.classList.add('drag-over'));
+                h.preventDefault();
+                const targetIdx = i.indexOf(n);
+                d.classList.remove('drag-over', 'drag-over-after');
+                if (this.draggedIndex !== null && targetIdx !== this.draggedIndex) {
+                  d.classList.add(targetIdx > this.draggedIndex ? 'drag-over-after' : 'drag-over');
+                }
               });
               d.addEventListener('dragleave', () => {
-                d.classList.remove('drag-over');
+                d.classList.remove('drag-over', 'drag-over-after');
               });
               d.addEventListener('drop', (h) => {
                 var E;
-                (h.preventDefault(), d.classList.remove('drag-over'));
+                (h.preventDefault(), d.classList.remove('drag-over', 'drag-over-after'));
                 const k = n,
                   L = (E = h.dataTransfer) == null ? void 0 : E.getData('text/plain');
                 if (!L || L === k) return;
                 const S = this.draggedIndex !== null ? this.draggedIndex : i.indexOf(L),
                   T = i.indexOf(k);
-                if (S !== -1 && T !== -1) {
-                  const C = i.splice(S, 1)[0];
-                  (i.splice(T, 0, C),
-                    localStorage.setItem(`cm_album_order_${e}`, JSON.stringify(i)),
-                    this.render());
-                }
+                if (S !== -1 && T !== -1) this.reorderAlbums(e, i, S, T);
               });
               a.appendChild(d);
             }),
@@ -1278,19 +1665,24 @@ class LibraryView {
         a.addEventListener('dragend', () => {
           (a.classList.remove('dragging'),
             this.el.querySelectorAll('.track-item').forEach((l) => {
-              l.classList.remove('drag-over');
+              l.classList.remove('drag-over', 'drag-over-after');
             }),
             (this.draggedIndex = null));
         }),
         a.addEventListener('dragover', (l) => {
-          (l.preventDefault(), a.classList.add('drag-over'));
+          l.preventDefault();
+          const targetIndex = i.findIndex((c) => c.id === r.id);
+          a.classList.remove('drag-over', 'drag-over-after');
+          if (this.draggedIndex !== null && targetIndex !== this.draggedIndex) {
+            a.classList.add(targetIndex > this.draggedIndex ? 'drag-over-after' : 'drag-over');
+          }
         }),
         a.addEventListener('dragleave', () => {
-          a.classList.remove('drag-over');
+          a.classList.remove('drag-over', 'drag-over-after');
         }),
         a.addEventListener('drop', (l) => {
           var h;
-          (l.preventDefault(), a.classList.remove('drag-over'));
+          (l.preventDefault(), a.classList.remove('drag-over', 'drag-over-after'));
           const c = r.id,
             f = (h = l.dataTransfer) == null ? void 0 : h.getData('text/plain');
           if (!f || f === c) return;

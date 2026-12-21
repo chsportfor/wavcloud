@@ -205,6 +205,9 @@ body:has(.now-playing-bar.visible) .library-scroll-container{margin-bottom:calc(
   box-shadow:none
 }
 .ui-category-chips-wrapper .ui-chip-btn:active{transform:scale(.96)}
+.ui-category-chips-wrapper .ui-chip-btn.dragging{opacity:.45;outline:1px dashed #0a84ff;outline-offset:-1px}
+.ui-category-chips-wrapper .ui-chip-btn.drag-over-left{box-shadow:inset 3px 0 0 #0a84ff}
+.ui-category-chips-wrapper .ui-chip-btn.drag-over-right{box-shadow:inset -3px 0 0 #0a84ff}
 
 /* Category Section Headers & 2-Column Album Grid */
 .ui-section-divider,.ui-collection-heading{
@@ -225,6 +228,44 @@ body:has(.now-playing-bar.visible) .library-scroll-container{margin-bottom:calc(
 .ui-section-divider .ui-muted,.ui-collection-heading span{
   font-size:12px!important;
   color:rgba(235,235,245,.6)!important
+}
+.ui-category-heading-meta{
+  display:flex;
+  align-items:center;
+  gap:8px
+}
+.ui-category-move-controls{
+  display:inline-flex;
+  align-items:center;
+  gap:4px
+}
+.ui-category-move-btn{
+  width:24px;
+  height:24px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:0;
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:7px;
+  background:rgba(255,255,255,.06);
+  color:rgba(235,235,245,.82);
+  font-size:12px;
+  line-height:1;
+  cursor:pointer
+}
+.ui-category-move-btn:hover:not(:disabled){
+  background:rgba(10,132,255,.22);
+  border-color:rgba(10,132,255,.65);
+  color:#fff
+}
+.ui-category-move-btn:disabled{
+  opacity:.28;
+  cursor:default
+}
+.ui-collection-heading.ui-track-moved{
+  border-radius:8px;
+  animation:ui-track-moved-flash .65s ease-out
 }
 .ui-album-grid{
   grid-template-columns:repeat(2,minmax(0,1fr))!important;
@@ -259,9 +300,9 @@ body:has(.now-playing-bar.visible) .library-scroll-container{margin-bottom:calc(
 .ui-folder-list,.ui-playlist-list{display:flex;flex-direction:column;gap:0;border-top:1px solid rgba(255,255,255,.1)}
 .ui-folder-card{
   display:grid;
-  grid-template-columns:44px minmax(0,1fr) 20px;
+  grid-template-columns:32px 44px minmax(0,1fr) 20px;
   align-items:center;
-  gap:14px;
+  gap:12px;
   width:100%;
   min-height:66px;
   padding:11px 2px;
@@ -270,7 +311,40 @@ body:has(.now-playing-bar.visible) .library-scroll-container{margin-bottom:calc(
   border-radius:0;
   background:transparent;
   color:#ffffff;
-  text-align:left
+  text-align:left;
+  cursor:pointer;
+  transition:background .15s ease,transform .15s ease,opacity .15s ease
+}
+.ui-folder-drag-handle{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:32px;
+  height:40px;
+  color:rgba(235,235,245,.45);
+  cursor:grab;
+  touch-action:none
+}
+.ui-folder-drag-handle:active{cursor:grabbing;color:#0a84ff}
+.ui-folder-card.dragging{
+  opacity:.5;
+  background:rgba(10,132,255,.14);
+  outline:1px dashed #0a84ff;
+  outline-offset:-1px;
+  border-radius:8px;
+  transform:scale(.985)
+}
+.ui-folder-card.drag-over{
+  background:rgba(10,132,255,.08);
+  box-shadow:inset 0 2px 0 #0a84ff
+}
+.ui-folder-card.drag-over-after{
+  background:rgba(10,132,255,.08);
+  box-shadow:inset 0 -2px 0 #0a84ff
+}
+.ui-folder-card.ui-track-moved{
+  border-radius:8px;
+  animation:ui-track-moved-flash .65s ease-out
 }
 .ui-folder-card:active,.ui-playlist-row:active{background:rgba(255,255,255,.06)}
 .ui-folder-icon{
@@ -471,8 +545,57 @@ body:has(.player-art:not(.playing)) .ui-current .ui-eq-bars i{animation-play-sta
   border-radius:0!important
 }
 :is(.ui-restored-album-list,.ui-track-list) .ui-offline-badge[hidden]{display:none!important}
-.track-item.dragging{border-color:#0a84ff!important;box-shadow:none!important}
-.track-item.drag-over{border-top:2px solid #0a84ff!important}
+.track-item.dragging,
+.track-item[data-album].dragging,
+:is(.ui-restored-album-list,.ui-track-list) .track-item[data-id].dragging{
+  opacity:.5!important;
+  background:rgba(10,132,255,.14)!important;
+  outline:1px dashed #0a84ff!important;
+  outline-offset:-1px!important;
+  border-radius:8px!important;
+  box-shadow:none!important;
+  transform:scale(.985)!important;
+  cursor:grabbing!important
+}
+.track-item.drag-over,
+.track-item[data-album].drag-over,
+:is(.ui-restored-album-list,.ui-track-list) .track-item[data-id].drag-over{
+  background:rgba(10,132,255,.08)!important;
+  box-shadow:inset 0 2px 0 #0a84ff!important
+}
+.track-item.drag-over-after,
+.track-item[data-album].drag-over-after,
+:is(.ui-restored-album-list,.ui-track-list) .track-item[data-id].drag-over-after{
+  background:rgba(10,132,255,.08)!important;
+  box-shadow:inset 0 -2px 0 #0a84ff!important
+}
+.track-item[data-album].ui-track-moved,
+:is(.ui-restored-album-list,.ui-track-list) .track-item[data-id].ui-track-moved{
+  animation:ui-track-moved-flash .65s ease-out
+}
+.ui-album-card.dragging{
+  opacity:.5;
+  outline:1px dashed #0a84ff;
+  outline-offset:2px;
+  border-radius:12px;
+  transform:scale(.97)
+}
+.ui-album-card.drag-over-left{
+  box-shadow:inset 3px 0 0 #0a84ff;
+  border-radius:12px
+}
+.ui-album-card.drag-over-right{
+  box-shadow:inset -3px 0 0 #0a84ff;
+  border-radius:12px
+}
+.ui-album-card.ui-track-moved{
+  border-radius:12px;
+  animation:ui-track-moved-flash .65s ease-out
+}
+@keyframes ui-track-moved-flash{
+  0%{background:rgba(10,132,255,.28)!important}
+  100%{background:transparent!important}
+}
 
 /* Floating Frosted Mini Player & Bottom Tab Bar */
 .now-playing-bar:not(.visible){

@@ -98,7 +98,7 @@ async function ensureFlacForScan(filePath, command = run) {
   }
 }
 
-async function publishUpload(temporary, destination, command = run) {
+async function publishUpload(temporary, destination) {
   if (await exists(destination)) throw collision(destination);
   if (path.extname(destination).toLowerCase() === '.wav') {
     const flacPath = path.join(
@@ -106,15 +106,57 @@ async function publishUpload(temporary, destination, command = run) {
       `${path.basename(destination, path.extname(destination))}.flac`,
     );
     if (await exists(flacPath)) throw collision(flacPath);
-    try {
-      return await convertWavToFlac(temporary, flacPath, command);
-    } catch (error) {
-      if (error.code === 'EEXIST') throw error;
-      console.error(`[Upload] WAV conversion failed for ${destination}; keeping WAV:`, error);
-    }
   }
   await publishNoReplace(temporary, destination);
   return destination;
 }
 
-module.exports = { convertWavToFlac, ensureFlacForScan, publishUpload };
+function createWavConversionQueue({
+  convert = ensureFlacForScan,
+  onConverted = async () => {},
+  onError = (error, job) =>
+    console.error(`[Upload] Background WAV conversion failed for ${job.wavPath}:`, error),
+} = {}) {
+  const queue = [];
+  const pending = new Set();
+  let running = false;
+
+  async function drain() {
+    if (running) return;
+    running = true;
+    try {
+      while (queue.length > 0) {
+        const job = queue.shift();
+        try {
+          if (!(await exists(job.wavPath))) continue;
+          const convertedPath = await convert(job.wavPath);
+          if (convertedPath && convertedPath !== job.wavPath) {
+            await onConverted(job.username, job.wavPath, convertedPath);
+          }
+        } catch (error) {
+          onError(error, job);
+        } finally {
+          pending.delete(job.wavPath);
+        }
+      }
+    } finally {
+      running = false;
+    }
+  }
+
+  return {
+    enqueue(username, wavPath) {
+      if (path.extname(wavPath).toLowerCase() !== '.wav') return false;
+      if (pending.has(wavPath)) return false;
+      pending.add(wavPath);
+      queue.push({ username, wavPath });
+      void drain();
+      return true;
+    },
+    get pendingCount() {
+      return pending.size;
+    },
+  };
+}
+
+module.exports = { convertWavToFlac, ensureFlacForScan, publishUpload, createWavConversionQueue };

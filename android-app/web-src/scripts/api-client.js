@@ -95,6 +95,9 @@ class WavCloudApi {
   getArtworkUrl(id) {
     return this.mediaUrl('tracks', id).replace('?token=', '/artwork?token=');
   }
+  getArtworkCatalog() {
+    return this.requestJson('/api/tracks/artwork-catalog');
+  }
   getFolders() {
     return this.requestJson('/api/upload/folders');
   }

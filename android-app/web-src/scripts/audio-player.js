@@ -600,22 +600,26 @@ class AudioPlayer {
     else this.stop(true);
   }
   updateMediaMetadata(e) {
-    'mediaSession' in navigator &&
-      ((navigator.mediaSession.metadata = new MediaMetadata({
-        title: e.title,
-        artist: e.artist || 'Unknown Artist',
-        album: e.album || 'CloudMusic',
-        artwork: [
-          { src: w.getArtworkUrl(e.id), sizes: '96x96', type: 'image/png' },
-          { src: w.getArtworkUrl(e.id), sizes: '128x128', type: 'image/png' },
-          { src: w.getArtworkUrl(e.id), sizes: '192x192', type: 'image/png' },
-          { src: w.getArtworkUrl(e.id), sizes: '256x256', type: 'image/png' },
-          { src: w.getArtworkUrl(e.id), sizes: '384x384', type: 'image/png' },
-          { src: w.getArtworkUrl(e.id), sizes: '512x512', type: 'image/png' },
-        ],
-      })),
-      this.setupMediaSession(),
-      (navigator.mediaSession.playbackState = 'playing'));
+    if (!('mediaSession' in navigator)) return;
+    const artUrl =
+      (typeof uiResolvedArtworkUrl === 'function' && uiResolvedArtworkUrl(e)) ||
+      w.getArtworkUrl(e.id);
+    const artType = /\.png(\?|$)/i.test(artUrl) ? 'image/png' : 'image/jpeg';
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: e.title,
+      artist: e.artist || 'Unknown Artist',
+      album: e.album || 'CloudMusic',
+      artwork: [
+        { src: artUrl, sizes: '96x96', type: artType },
+        { src: artUrl, sizes: '128x128', type: artType },
+        { src: artUrl, sizes: '192x192', type: artType },
+        { src: artUrl, sizes: '256x256', type: artType },
+        { src: artUrl, sizes: '384x384', type: artType },
+        { src: artUrl, sizes: '512x512', type: artType },
+      ],
+    });
+    this.setupMediaSession();
+    navigator.mediaSession.playbackState = 'playing';
   }
   formatTime(e) {
     if (isNaN(e)) return '0:00';

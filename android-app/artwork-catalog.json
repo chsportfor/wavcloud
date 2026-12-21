@@ -594,9 +594,49 @@
     "height": 2000
   },
   {
+    "category": "DJMAX Album",
+    "album": "V STAGE",
+    "source": "https://music.apple.com/jp/album/v-stage-original-soundtrack/6848033133?uo=4",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/03/b3/45/03b345a0-427f-f65f-ab33-b61d1c64ced7/191953604183.jpg/1200x1200bb.jpg",
+    "width": 1200,
+    "height": 1200
+  },
+  {
     "category": "J-POP Album",
     "album": "우마무스메 2기 OST",
     "source": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/46/fd/59/46fd595f-d152-7133-9db7-52d4a697c821/4540774908141.png/1200x1200bb.jpg",
     "url": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/46/fd/59/46fd595f-d152-7133-9db7-52d4a697c821/4540774908141.png/1200x1200bb.jpg"
+  },
+  {
+    "category": "동인 음악 Album",
+    "album": "milkyway TRAXX - Crepusculum Mortis",
+    "source": "https://i.scdn.co/image/ab67616d000082c110f27fd9f745a9121d5c4c3d",
+    "url": "https://i.scdn.co/image/ab67616d000082c110f27fd9f745a9121d5c4c3d"
+  },
+  {
+    "category": "동인 음악 Album",
+    "album": "Diverse System - Stream Palette 7",
+    "source": "https://wavcloud.duckdns.org/artwork/stream-palette-7.jpg",
+    "url": "https://wavcloud.duckdns.org/artwork/stream-palette-7.jpg"
+  },
+  {
+    "category": "동인 음악 Album",
+    "album": "Diverse System - AD:PIANO X",
+    "source": "https://wavcloud.duckdns.org/artwork/ad-piano-x.jpg",
+    "url": "https://wavcloud.duckdns.org/artwork/ad-piano-x.jpg"
+  },
+  {
+    "category": "동인 음악 Album",
+    "album": "ARForest - Frost Era_Deluxe Edition",
+    "source": "https://wavcloud.duckdns.org/artwork/frost-era-deluxe.jpg",
+    "url": "https://wavcloud.duckdns.org/artwork/frost-era-deluxe.jpg"
+  },
+  {
+    "category": "동인 음악 Album",
+    "album": "Diverse System - works",
+    "source": "https://music.apple.com/jp/album/works/499808997?uo=4",
+    "url": "https://is1-ssl.mzstatic.com/image/thumb/Music/03/be/23/mzi.vpzvdnje.jpg/1200x1200bb.jpg",
+    "width": 1200,
+    "height": 1200
   }
 ]

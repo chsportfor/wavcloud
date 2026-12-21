@@ -4,7 +4,10 @@ function uiEnsureArtwork(element, track, backgroundElement) {
   if (element.dataset.artworkProbe === artworkId) {
     if (element.dataset.artworkLoaded) {
       element.style.backgroundImage = element.dataset.artworkLoaded;
+      element.style.backgroundSize = 'cover';
+      element.style.backgroundPosition = 'center';
       element.replaceChildren();
+      if (backgroundElement) backgroundElement.style.backgroundImage = element.dataset.artworkLoaded;
     }
     uiUpgradeArtworkBackground(element, track, backgroundElement);
     return;

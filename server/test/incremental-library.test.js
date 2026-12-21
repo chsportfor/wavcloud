@@ -93,3 +93,41 @@ test('cold library responds with readiness instead of a false empty success', as
   const ready=await app.inject('/');assert.equal(ready.statusCode,200);assert.equal(ready.json().length,1);
   assert.equal((await app.inject('/scan/status')).json().libraryReady,true);
 });
+
+test('replaceTrackFile swaps WAV track with converted FLAC across an active scan', async t => {
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'wavcloud-replace-'));
+  t.after(()=>fs.rm(root,{recursive:true,force:true}));
+  const originalParse=mm.parseFile;
+  t.after(()=>{mm.parseFile=originalParse;});
+  const username='replace-user';
+  config.MUSIC_DIR=root;
+  config.LIBRARY_CACHE_DIR=path.join(root,'cache');
+  const directory=path.join(root,username);
+  await fs.mkdir(directory);
+  const wav=path.join(directory,'song.wav');
+  const flac=path.join(directory,'song.flac');
+  await fs.writeFile(wav,'wav');
+  mm.parseFile=async file=>({common:{title:path.basename(file)},format:{duration:10}});
+  await metadata.indexUploadedTracks(username,[wav]);
+  assert.equal(metadata.getCachedTracks(username).length,1);
+  assert.equal(metadata.getCachedTracks(username)[0].filePath,wav);
+
+  let started,finish;
+  const waiting=new Promise(resolve=>{started=resolve;});
+  mm.parseFile=async file=>{
+    if(file===wav){started();await new Promise(resolve=>{finish=resolve;});}
+    return{common:{title:path.basename(file)},format:{duration:10}};
+  };
+  const job=scanJobs.start(username,directory);
+  await waiting;
+  await fs.writeFile(flac,'flac');
+  await fs.rm(wav);
+  await metadata.replaceTrackFile(username,wav,flac);
+  finish();
+  const committed=await job.promise;
+  assert.equal(committed.length,1);
+  assert.equal(committed[0].filePath,flac);
+  const snapshot=await readSnapshot(config.LIBRARY_CACHE_DIR,username,directory);
+  assert.equal(snapshot.entries.length,1);
+  assert.equal(snapshot.entries[0].track.filePath,flac);
+});

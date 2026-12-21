@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
-const { ensureFlacForScan, publishUpload } = require("../dist/services/audio-files");
+const { ensureFlacForScan, publishUpload, createWavConversionQueue } = require("../dist/services/audio-files");
 const { getAudioFormat, downloadDisposition } = require("../dist/utils/audio-format");
 const { isXAccelEnabled, sendAccelRedirect } = require("../dist/utils/x-accel");
 
@@ -87,6 +87,72 @@ test("upload publishes non-WAV files with world-readable 0644 permissions", asyn
             const stat = await fs.stat(mp3);
             assert.equal(stat.mode & 0o777, 0o644);
         }
+    });
+});
+
+test("upload publishes WAV immediately and rejects when same-name FLAC exists", async () => {
+    await withDirectory(async directory => {
+        const temporary = path.join(directory, ".upload.tmp");
+        const wav = path.join(directory, "track.wav");
+        await fs.writeFile(temporary, "wav audio");
+        assert.equal(await publishUpload(temporary, wav), wav);
+        assert.equal(await fs.readFile(wav, "utf8"), "wav audio");
+
+        const duplicateTmp = path.join(directory, ".dup.tmp");
+        const otherWav = path.join(directory, "existing.wav");
+        const existingFlac = path.join(directory, "existing.flac");
+        await fs.writeFile(duplicateTmp, "wav audio");
+        await fs.writeFile(existingFlac, "flac audio");
+        await assert.rejects(publishUpload(duplicateTmp, otherWav), { code: "EEXIST" });
+        await assert.rejects(fs.stat(otherWav), { code: "ENOENT" });
+    });
+});
+
+test("background WAV conversion queue serializes and deduplicates jobs", async () => {
+    await withDirectory(async directory => {
+        const first = path.join(directory, "a.wav");
+        const second = path.join(directory, "b.wav");
+        const missing = path.join(directory, "missing.wav");
+        await fs.writeFile(first, "a");
+        await fs.writeFile(second, "b");
+
+        const events = [];
+        let active = 0;
+        let maxActive = 0;
+        let finishAll;
+        const done = new Promise(resolve => { finishAll = resolve; });
+
+        const queue = createWavConversionQueue({
+            convert: async wavPath => {
+                active++;
+                maxActive = Math.max(maxActive, active);
+                await new Promise(resolve => setTimeout(resolve, 10));
+                events.push(`convert:${path.basename(wavPath)}`);
+                active--;
+                return wavPath.replace(/\.wav$/, ".flac");
+            },
+            onConverted: async (username, wavPath, flacPath) => {
+                events.push(`replace:${username}:${path.basename(wavPath)}->${path.basename(flacPath)}`);
+                if (path.basename(wavPath) === "b.wav") finishAll();
+            }
+        });
+
+        assert.equal(queue.enqueue("alice", first), true);
+        assert.equal(queue.enqueue("alice", first), false, "duplicate WAV should be deduplicated");
+        assert.equal(queue.enqueue("alice", second.replace(/\.wav$/, ".mp3")), false, "non-WAV should be ignored");
+        assert.equal(queue.enqueue("alice", missing), true);
+        assert.equal(queue.enqueue("alice", second), true);
+
+        await done;
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(maxActive, 1, "conversions must run serially");
+        assert.deepEqual(events, [
+            "convert:a.wav",
+            "replace:alice:a.wav->a.flac",
+            "convert:b.wav",
+            "replace:alice:b.wav->b.flac"
+        ]);
+        assert.equal(queue.pendingCount, 0);
     });
 });
 

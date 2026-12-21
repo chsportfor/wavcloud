@@ -82,6 +82,11 @@ function uiLoadTracks(library) {
         uiCacheTracks(tracks);
         library.extractFolders();
         library.render();
+        if (typeof uiRefreshServerArtworkCatalog === 'function') {
+          void uiRefreshServerArtworkCatalog().then((changed) => {
+            if (changed) library.render();
+          });
+        }
       } catch {
         if (!library.tracks.length) {
           library.trackListEl.replaceChildren(

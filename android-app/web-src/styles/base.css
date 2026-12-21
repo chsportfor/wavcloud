@@ -479,6 +479,8 @@ input:focus {
   aspect-ratio:1;
   border-radius:20px;
   background:var(--gradient-primary);
+  background-size:cover;
+  background-position:center;
   box-shadow:0 15px 35px #0009,0 0 30px #8b5cf626;
   transition:var(--transition-normal);
   display:flex;
@@ -933,6 +935,8 @@ input[type=range]::-moz-range-thumb {
   height:48px;
   border-radius:6px;
   background:var(--gradient-primary);
+  background-size:cover;
+  background-position:center;
   flex-shrink:0
 }
 
