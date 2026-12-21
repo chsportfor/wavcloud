@@ -469,7 +469,10 @@ body:has(.now-playing-bar.visible) .library-scroll-container{margin-bottom:calc(
   width:44px!important;
   height:44px!important;
   border-radius:6px!important;
-  background:linear-gradient(135deg,#0a84ff,#1e3a8a)!important;
+  background-color:#1e3a8a;
+  background-image:linear-gradient(135deg,#0a84ff,#1e3a8a);
+  background-size:cover;
+  background-position:center;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)!important
 }
 :not(.ui-album-tracks):is(.ui-restored-album-list,.ui-track-list) .track-item[data-id]>.ui-track-number{
