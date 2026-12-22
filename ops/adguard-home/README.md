@@ -47,9 +47,7 @@ iPhone 설정 파일은 [DoH 프로파일](https://adguardfm.duckdns.org/downloa
 
 ## 관리자 접속
 
-관리 계정 `admin`의 새 암호는 서버 `/root/wavcloud-adguard-admin.json`에 root 전용으로 보관한다.
-사용자가 명시적으로 승인한 뒤 이 PC의 `outputs/AdGuardHome-admin-2026-10-07.json`에도
-본인 계정 전용 접근 권한으로 저장했다. 암호·인증서 개인키·실제 설정 YAML은 Git에 포함하지 않는다.
+암호·인증서 개인키·실제 설정 YAML은 Git에 포함하지 않는다.
 
 안전하게 보관한 SSH 키로 터널을 연다. 아래 경로는 각 PC에 맞게 바꾼다.
 
