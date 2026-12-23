@@ -82,8 +82,17 @@ async function convertWavToFlac(wavPath, flacPath, command = run) {
   }
 }
 
-async function ensureFlacForScan(filePath, command = run) {
-  if (path.extname(filePath).toLowerCase() !== '.wav') return filePath;
+// A library scan and the upload queue can reach the same WAV at the same time.
+const activeConversions = new Map();
+function ensureFlacForScan(filePath, command = run) {
+  if (path.extname(filePath).toLowerCase() !== '.wav') return Promise.resolve(filePath);
+  if (activeConversions.has(filePath)) return activeConversions.get(filePath);
+  const task = convertForScan(filePath, command).finally(() => activeConversions.delete(filePath));
+  activeConversions.set(filePath, task);
+  return task;
+}
+
+async function convertForScan(filePath, command) {
   const flacPath = path.join(
     path.dirname(filePath),
     `${path.basename(filePath, path.extname(filePath))}.flac`,

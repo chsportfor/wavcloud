@@ -41,6 +41,26 @@ indexed audio extensions and return 400 for empty files, 413 for oversized files
 415 for unsupported formats and 409 for name collisions. Failed upload temporary
 files are cleaned before returning the failure response.
 
+WAV and FLAC files with the same name share one track ID, so conversion does not break playlists,
+queues or saved songs. `/api/tracks` lists earlier IDs in `previousIds` so clients can repair
+playlists. Files that disappear during a scan are skipped; a missing music directory still fails it.
+
+## Accounts and sessions
+
+The server refuses to start while `JWT_SECRET` or `AUTH_PASSWORD` is unset, because the old defaults
+are public. `ALLOW_INSECURE_DEFAULTS=true` permits them for local development only. An unset or old
+default `AUTH_TEST_PASSWORD` disables the test login. Ten failed logins from one address within
+15 minutes return 429. Request logs replace the token in media URLs with `[redacted]`; the reference
+`deploy/nginx.conf` logs paths without query strings.
+
+Tokens last `SESSION_DAYS` (default 90). Apps exchange them at `POST /api/auth/refresh`. Tokens from
+older versions last ten years and stay valid until `REJECT_LEGACY_TOKENS=true` is set; do that after
+every device has opened an updated app. Changing `JWT_SECRET` signs out every device immediately.
+
+`GET` and `PUT /api/playlists` store playlists per account in `USER_DATA_DIR` (default
+`user-data` inside `LIBRARY_CACHE_DIR`). A `PUT` with an old `baseRevision` returns 409 and the newer
+lists. Include this directory in backups: unlike the metadata cache, it cannot be rebuilt.
+
 Do not deploy `config.js` or `.env` as part of a file-safety change. The
 `scripts/deploy.sh` script checks the expected production hashes, runs the
 server tests, backs up replaced files, and restores them if startup or Nginx

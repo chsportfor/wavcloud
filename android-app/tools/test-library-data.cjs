@@ -66,7 +66,7 @@ assert.deepEqual(JSON.parse(JSON.stringify(context.uiLoadPlaylists())), [{ name:
   assert.equal(button.innerHTML, 'original'); assert.equal(button.disabled, false);
   assert.match(notices.at(-1), /다시 시도/);
 
-  const viewSource = fs.readFileSync('android-app/web-src/scripts/library-view.js', 'utf8');
+  const viewSource = ['library-ordering','library-tracks','library-collections','library-view'].map(name => fs.readFileSync(`android-app/web-src/scripts/${name}.js`, 'utf8')).join('\n');
   context.uiTrackOrderContext = () => null;
   vm.runInContext(viewSource + '\nglobalThis.LibraryView=LibraryView;',context);
   context.LibraryView.prototype.reorderTracks.call({searchQuery:'song',currentMenuTab:'tracks'},[track],0,0);

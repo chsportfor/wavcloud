@@ -129,7 +129,7 @@ test('corrupt stored volume cannot crash the browser player during initializatio
 test('album detail search filters tracks by Unicode title, artist and album', async () => {
   const context = vm.createContext({ defineField() {}, uiText: (tag, cls, text) => ({ text }), localStorage: {} });
   vm.runInContext(fs.readFileSync(path.join(root, '../android-app/web-src/scripts/library-data.js'), 'utf8'), context);
-  vm.runInContext(fs.readFileSync(path.join(root, '../android-app/web-src/scripts/library-view.js'), 'utf8') + ';globalThis.View = LibraryView;', context);
+  vm.runInContext(['library-ordering','library-tracks','library-collections','library-view'].map(name => fs.readFileSync(path.join(root, `../android-app/web-src/scripts/${name}.js`), 'utf8')).join('\n') + ';globalThis.View = LibraryView;', context);
   const tracks = [{ id: 'a', title: '한국어・日本語', artist: '테스트', album: 'Album' }, { id: 'b', title: 'Other', artist: 'Else', album: 'Second' }];
   let rendered, empty;
   const view = { searchQuery: '日本語', renderTrackRows: async items => { rendered = items; return false; }, trackListEl: { replaceChildren: item => { empty = item.text; } } };

@@ -2,7 +2,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { createHash, randomUUID } = require('node:crypto');
-const { generateId } = require('../utils/hash');
+const { generateId, generateFileId } = require('../utils/hash');
 const pendingWrites = new Map();
 const MAX_BYTES = 64 * 1024 * 1024;
 
@@ -12,7 +12,8 @@ function snapshotPath(cacheDirectory, username) {
 function validEntry(entry, directory) {
   const track = entry?.track;
   if (!track || typeof track.filePath !== 'string' || typeof track.title !== 'string' ||
-      typeof track.id !== 'string' || track.id !== generateId(track.filePath) ||
+      typeof track.id !== 'string' ||
+      ![generateId(track.filePath), generateFileId(track.filePath)].includes(track.id) ||
       (track.artist != null && typeof track.artist !== 'string') ||
       (track.album != null && typeof track.album !== 'string') ||
       typeof track.hasArtwork !== 'boolean' || !Number.isFinite(entry.size) || entry.size < 0 ||

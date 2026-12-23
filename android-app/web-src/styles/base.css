@@ -289,7 +289,7 @@ input:focus {
   height:100vh!important;
   height:100dvh!important;
   background-color:#06060a!important;
-  z-index:10000!important;
+  z-index:10000;
   transform:translateY(100%);
   transition:transform .4s cubic-bezier(.2,.8,.2,1);
   padding:30px 24px;
@@ -388,7 +388,7 @@ input:focus {
 .btn-play {
   width:48px!important;
   height:48px!important;
-  min-width:48px!important;
+  min-width:48px;
   min-height:48px!important;
   border-radius:50%;
   background:#fff;
@@ -1604,7 +1604,7 @@ input[type=range]::-moz-range-thumb {
 .progress-bar.loading .progress-fill,.np-progress.loading .np-progress-fill {
   background:linear-gradient(90deg,var(--accent-1),var(--accent-3),var(--accent-1))!important;
   background-size:200% 100%!important;
-  animation:loading-pulse 1.5s infinite linear!important
+  animation:loading-pulse 1.5s infinite linear
 }
 
 .np-progress.loading .np-progress-fill {
@@ -1716,5 +1716,5 @@ input[type=range]::-moz-range-thumb {
   touch-action:none!important;
   -webkit-user-select:none!important;
   user-select:none!important;
-  -webkit-touch-callout:none!important;
+  -webkit-touch-callout:none;
 }

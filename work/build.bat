@@ -80,6 +80,8 @@ node android-app\tools\test-library-feedback.cjs
 if errorlevel 1 exit /b %errorlevel%
 node android-app\tools\test-library-data.cjs
 if errorlevel 1 exit /b %errorlevel%
+node android-app\tools\test-playlist-sync.cjs
+if errorlevel 1 exit /b %errorlevel%
 node android-app\tools\test-api-client.cjs
 if errorlevel 1 exit /b %errorlevel%
 

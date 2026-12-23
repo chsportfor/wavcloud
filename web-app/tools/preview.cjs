@@ -15,6 +15,11 @@ const tracks = [
 ].map(([id, title, album, trackNumber]) => ({ id, title, album, artist: '테스트 아티스트',
   filePath: `/mnt/music/audit/음악 앨범/UI 검사/${album}/${trackNumber}.wav`,
   duration: 30, fileSize: audio.length, trackNumber, hasArtwork: true }));
+// Unsigned, preview-only token: the page reads the account name from it.
+const part = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+const issued = Math.floor(Date.now() / 1000);
+const previewToken = `${part({ alg: 'none' })}.${part({ username: 'audit', iat: issued, exp: issued + 90 * 86400 })}.preview`;
+let playlists = { revision: 0, playlists: [] };
 let scanPoll = 0, scenario = 'normal';
 const folders = { 'UI 검사': ['검증 앨범', '두 번째 앨범'] };
 function json(response, body, status = 200) {
@@ -26,15 +31,22 @@ http.createServer(async (request, response) => {
   const route = url.pathname;
   if (route === '/' || route === '/index.html') {
     scenario = url.searchParams.get('scenario') || 'normal'; scanPoll = 0;
-    const initial = `<script>if (location.search.includes('scenario=login')) localStorage.removeItem('cm_token');if (!localStorage.getItem('cm_token')) localStorage.setItem('cm_playlists', ${scenario === 'corrupt' ? "'{broken'" : "'[]'"});${scenario !== 'login' ? "localStorage.setItem('cm_token','local-audit');" : ''}</script>`;
+    const initial = `<script>if (location.search.includes('scenario=login')) localStorage.removeItem('cm_token');if (!localStorage.getItem('cm_token')) localStorage.setItem('cm_playlists', ${scenario === 'corrupt' ? "'{broken'" : "'[]'"});${scenario !== 'login' ? "localStorage.setItem('cm_token','${previewToken}');" : ''}</script>`;
     response.writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': 'no-store' });
     response.end(fs.readFileSync(htmlPath, 'utf8').replace('</head>', initial + '</head>'));
   } else if (route === '/api/auth/login') {
     let body = ''; for await (const chunk of request) body += chunk;
     const credentials = JSON.parse(body);
     json(response, credentials.username === 'audit' && credentials.password === 'demo'
-      ? { token: 'local-audit' } : { error: '아이디 또는 비밀번호가 올바르지 않습니다.' },
+      ? { token: previewToken } : { error: '아이디 또는 비밀번호가 올바르지 않습니다.' },
     credentials.username === 'audit' && credentials.password === 'demo' ? 200 : 401);
+  } else if (route === '/api/playlists') {
+    if (request.method !== 'PUT') return json(response, playlists);
+    let body = ''; for await (const chunk of request) body += chunk;
+    const next = JSON.parse(body);
+    if (next.baseRevision !== playlists.revision) return json(response, playlists, 409);
+    playlists = { revision: playlists.revision + 1, playlists: next.playlists };
+    json(response, playlists);
   } else if (route === '/api/tracks') {
     json(response, scenario === 'empty' ? [] : tracks);
   } else if (route === '/api/upload/folders') json(response, folders);

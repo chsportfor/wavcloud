@@ -9,8 +9,14 @@ const tracksModule = require('./routes/tracks').default;
 const streamModule = require('./routes/stream').default;
 const downloadModule = require('./routes/download').default;
 const uploadModule = require('./routes/upload').default;
+const playlistsModule = require('./routes/playlists').default;
+const { serializeRequest } = require('./utils/log-redaction');
 const { restoreLibraries, refreshLibraries } = require('./services/library-manager');
-const server = fastifyModule({ logger: true });
+const server = fastifyModule({
+  logger: { serializers: { req: serializeRequest } },
+  // Nginx runs on this machine and supplies the client address used by the login limit.
+  trustProxy: '127.0.0.1',
+});
 function isAllowedOrigin(origin) {
   // Native/Android WebView (file:// sends 'null') and non-browser clients omit or send null Origin.
   if (!origin || origin === 'null') return true;
@@ -28,6 +34,13 @@ function isAllowedOrigin(origin) {
 
 async function start() {
   try {
+    const problems = configModule.configProblems();
+    if (problems.length && process.env.ALLOW_INSECURE_DEFAULTS !== 'true') {
+      throw new Error(
+        `Refusing to start with public default credentials: ${problems.join(', ')}. ` +
+          'Set them in .env, or ALLOW_INSECURE_DEFAULTS=true for local development only.',
+      );
+    }
     await server.register(corsModule, {
       origin: (origin, callback) => callback(null, isAllowedOrigin(origin)),
       credentials: true,
@@ -42,6 +55,7 @@ async function start() {
     server.register(streamModule, { prefix: '/api/stream' });
     server.register(downloadModule, { prefix: '/api/download' });
     server.register(uploadModule, { prefix: '/api/upload' });
+    server.register(playlistsModule, { prefix: '/api/playlists' });
     const users = [...new Set([configModule.config.AUTH_USERNAME, configModule.config.AUTH_TEST_USERNAME])];
     await restoreLibraries(users, configModule.config.MUSIC_DIR);
     await server.listen({ port: configModule.config.PORT, host: '0.0.0.0' });

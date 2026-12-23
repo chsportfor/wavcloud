@@ -232,6 +232,7 @@ async function uiWatchLibraryScan(library, job) {
   }
   library.extractFolders();
   library.render();
+  if (typeof uiLibraryLoaded === 'function') uiLibraryLoaded(library);
   library.scanJob = job;
   uiRenderScan(library, job);
   P(`라이브러리 스캔 완료 · ${job.found}곡`);

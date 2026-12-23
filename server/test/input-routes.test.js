@@ -89,7 +89,8 @@ test('unsupported, empty and oversized uploads are rejected without publishing f
                 headers: { 'content-type': 'multipart/form-data; boundary=b' } });
             assert.equal(response.statusCode, status, response.body);
         }
-        assert.deepEqual(await fs.readdir(path.join(directory, 'test', '음악 앨범', 'Category')), []);
+        // Rejected uploads must leave neither a target folder nor a temporary file.
+        assert.deepEqual(await fs.readdir(path.join(directory, 'test', '음악 앨범')), []);
     } finally {
         auth.authMiddleware = originalAuth; config.MUSIC_DIR = originalMusic;
         await app.close();
