@@ -49,15 +49,32 @@ async function artworkFingerprint(directory) {
     return [name, stat.size, stat.mtimeMs];
   })));
 }
+// Files may be converted, moved or deleted while a scan is running.
+async function statIfPresent(file) {
+  try {
+    return await fsModule.promises.stat(file);
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
+}
+async function trackIdFor(filePath) {
+  const extension = pathModule.extname(filePath);
+  if (extension.toLowerCase() !== '.wav') return hashModule.generateId(filePath);
+  // An unrelated FLAC with the same name keeps the WAV: both need their own ID.
+  const flac = `${filePath.slice(0, -extension.length)}.flac`;
+  return (await statIfPresent(flac)) ? hashModule.generateFileId(filePath) : hashModule.generateId(filePath);
+}
 async function walkDir(dir, onFile = () => {}) {
   let results = [];
   try {
     const list = await fsModule.promises.readdir(dir);
     for (const file of list) {
       const fullPath = pathModule.resolve(dir, file);
-      const stat = await fsModule.promises.stat(fullPath);
+      const stat = await statIfPresent(fullPath);
+      if (!stat) continue;
       const ext = pathModule.extname(file).toLowerCase();
-      if (stat && stat.isDirectory()) {
+      if (stat.isDirectory()) {
         results = results.concat(await walkDir(fullPath, onFile));
       } else if (AUDIO_EXTENSIONS.includes(ext)) {
         results.push(fullPath);
@@ -76,11 +93,22 @@ function isCorruptString(str) {
   const questionCount = (str.match(/\?/g) || []).length;
   return plusCount >= 3 || plusCount + questionCount >= 4;
 }
+// A checked artist stored in the file wins over the file name, so a wrong name can be
+// corrected without renaming the file, which would change its track ID.
+function verifiedArtist(metadata) {
+  for (const tags of Object.values(metadata.native || {})) {
+    const tag = tags.find(({ id }) => /^(TXXX:)?WAVCLOUD_ARTIST$/i.test(id));
+    const value = typeof tag?.value === 'string' ? tag.value.trim() : '';
+    if (value && !value.includes('\ufffd')) return value;
+  }
+  return null;
+}
 async function parseTrackMetadata(filePath) {
   try {
     const stat = await fsModule.promises.stat(filePath);
+    // Decide the ID first: a conversion can publish this WAV's FLAC while tags are read.
+    const id = await trackIdFor(filePath);
     const metadata = await mm.parseFile(filePath, { duration: true, skipCovers: false });
-    const id = hashModule.generateId(filePath);
     // Always parse Title and Artist from the filename first
     const basename = pathModule.basename(filePath, pathModule.extname(filePath));
     // Remove track number prefixes like "01 ", "01. ", "01-", "01 - "
@@ -113,7 +141,10 @@ async function parseTrackMetadata(filePath) {
     // Determine final artist
     let finalArtist = '';
     const metaArtist = metadata.common.artist;
-    if (artist) {
+    const checkedArtist = verifiedArtist(metadata);
+    if (checkedArtist) {
+      finalArtist = checkedArtist;
+    } else if (artist) {
       // Filename had "Artist - Title" format
       finalArtist = artist;
     } else {
@@ -202,6 +233,7 @@ async function scanMusicDirectory(username, dir, onProgress = () => {}) {
     let processed = 0;
     let failed = 0;
     let reused = 0;
+    let missing = 0;
     const previous = fingerprintLibraries.get(username) || new Map();
     const indexed = new Map();
     const artworkDirectories = new Map();
@@ -212,8 +244,17 @@ async function scanMusicDirectory(username, dir, onProgress = () => {}) {
         phase: isWav ? 'converting' : 'indexing',
         currentFile: pathModule.basename(file),
       });
-      const finalFile = isWav ? await ensureFlacForScan(file) : file;
-      const stat = await fsModule.promises.stat(finalFile);
+      let finalFile = isWav ? await ensureFlacForScan(file) : file;
+      let stat = await statIfPresent(finalFile);
+      if (!stat && isWav) {
+        finalFile = `${file.slice(0, -pathModule.extname(file).length)}.flac`;
+        stat = await statIfPresent(finalFile);
+      }
+      if (!stat) {
+        missing++;
+        onProgress({ processed: ++processed, found: tracks.length, failed, reused });
+        continue;
+      }
       const folder = pathModule.dirname(finalFile);
       if (!artworkDirectories.has(folder)) artworkDirectories.set(folder, artworkFingerprint(folder));
       const artwork = await artworkDirectories.get(folder);
@@ -229,6 +270,8 @@ async function scanMusicDirectory(username, dir, onProgress = () => {}) {
       if (!track) failed++;
       onProgress({ processed: ++processed, found: tracks.length, failed, reused });
     }
+    // One missing file is normal; a missing music directory must keep the previous library.
+    if (missing) await fsModule.promises.access(dir);
     const committed = libraryStore.commitScan(scan, tracks);
     // Include uploads published while this scan was awaiting file IO.
     const current = fingerprintLibraries.get(username) || new Map();
@@ -268,7 +311,8 @@ async function replaceTrackFile(username, oldFilePath, newFilePath) {
   if (!newTrack) return null;
   const fingerprints = fingerprintLibraries.get(username) || new Map();
   fingerprintLibraries.set(username, fingerprints);
-  const oldId = hashModule.generateId(oldFilePath);
+  const oldTrack = libraryStore.tracks(username).find((track) => track.filePath === oldFilePath);
+  const oldId = oldTrack?.id || hashModule.generateId(oldFilePath);
   fingerprints.delete(oldFilePath);
   artworkCache.delete(`${username}:${oldId}`);
   const stat = await fsModule.promises.stat(newFilePath);
@@ -284,7 +328,10 @@ async function replaceTrackFile(username, oldFilePath, newFilePath) {
   return merged;
 }
 function getCachedTracks(username) {
-  return libraryStore.tracks(username);
+  return libraryStore.tracks(username).map((track) => ({
+    ...track,
+    previousIds: hashModule.previousIds(track.filePath),
+  }));
 }
 function getTrackById(username, id) {
   return libraryStore.track(username, id);

@@ -73,7 +73,11 @@ class NativePlayerBridge(
                 }
             }
             for (index in items.indices) {
-                if (player.getMediaItemAt(index) != items[index]) {
+                val current = player.getMediaItemAt(index)
+                // Replacing the playing item's URL restarts it. A new login token alone is not a reason to.
+                if (index == player.currentMediaItemIndex &&
+                    StreamUrls.differOnlyByToken(uriOf(current), uriOf(items[index]))) continue
+                if (current != items[index]) {
                     player.replaceMediaItem(index, items[index])
                 }
             }
@@ -105,6 +109,8 @@ class NativePlayerBridge(
             }
         }
     }
+
+    private fun uriOf(item: MediaItem): String = item.localConfiguration?.uri?.toString().orEmpty()
 
     private fun parseItems(json: String): List<MediaItem> {
         val values = JSONArray(json)

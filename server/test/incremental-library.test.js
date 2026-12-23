@@ -112,6 +112,10 @@ test('replaceTrackFile swaps WAV track with converted FLAC across an active scan
   assert.equal(metadata.getCachedTracks(username).length,1);
   assert.equal(metadata.getCachedTracks(username)[0].filePath,wav);
 
+  const uploadedId=metadata.getCachedTracks(username)[0].id;
+  // Change the WAV so the scan parses it again instead of reusing its metadata.
+  await fs.utimes(wav,new Date(),new Date(Date.now()+10000));
+
   let started,finish;
   const waiting=new Promise(resolve=>{started=resolve;});
   mm.parseFile=async file=>{
@@ -127,7 +131,58 @@ test('replaceTrackFile swaps WAV track with converted FLAC across an active scan
   const committed=await job.promise;
   assert.equal(committed.length,1);
   assert.equal(committed[0].filePath,flac);
+  assert.equal(committed[0].id,uploadedId,'conversion must not change the track ID');
   const snapshot=await readSnapshot(config.LIBRARY_CACHE_DIR,username,directory);
   assert.equal(snapshot.entries.length,1);
   assert.equal(snapshot.entries[0].track.filePath,flac);
+});
+
+test('files that disappear during a scan are skipped, but a missing library is preserved', async t => {
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'wavcloud-vanish-'));
+  t.after(()=>fs.rm(root,{recursive:true,force:true}));
+  const originalParse=mm.parseFile;
+  t.after(()=>{mm.parseFile=originalParse;});
+  mm.parseFile=async file=>({common:{title:path.basename(file)},format:{duration:10}});
+  const username='vanish-user';
+  config.MUSIC_DIR=root;
+  config.LIBRARY_CACHE_DIR=path.join(root,'cache');
+  const directory=path.join(root,username);
+  await fs.mkdir(directory);
+  for(const name of ['converted.wav','deleted.flac','kept.flac']) await fs.writeFile(path.join(directory,name),name);
+  const { renameSync, rmSync }=require('node:fs');
+  let changed=false;
+  const result=await metadata.scanMusicDirectory(username,directory,({currentFile})=>{
+    if(currentFile!=='converted.wav'||changed) return;
+    changed=true;
+    renameSync(path.join(directory,'converted.wav'),path.join(directory,'converted.flac'));
+    rmSync(path.join(directory,'deleted.flac'));
+  });
+  assert.deepEqual(result.map(track=>path.basename(track.filePath)).sort(),['converted.flac','kept.flac']);
+
+  await fs.utimes(path.join(directory,'kept.flac'),new Date(),new Date(Date.now()+10000));
+  await assert.rejects(metadata.scanMusicDirectory(username,directory,({phase,currentFile})=>{
+    if(phase==='indexing'&&currentFile) rmSync(directory,{recursive:true,force:true});
+  }));
+  assert.equal(metadata.getCachedTracks(username).length,2,'a vanished mount must not empty the library');
+});
+
+test('a WAV keeps its own ID beside an unrelated FLAC and exposes earlier IDs', async t => {
+  const { generateId, generateFileId, previousIds }=require('../dist/utils/hash');
+  assert.equal(generateId('/m/song.wav'),generateFileId('/m/song.flac'));
+  assert.equal(generateId('/m/song.mp3'),generateFileId('/m/song.mp3'));
+  assert.ok(previousIds('/m/song.flac').includes(generateFileId('/m/song.wav')));
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'wavcloud-pair-'));
+  t.after(()=>fs.rm(root,{recursive:true,force:true}));
+  const originalParse=mm.parseFile;
+  t.after(()=>{mm.parseFile=originalParse;});
+  mm.parseFile=async file=>({common:{title:path.basename(file)},format:{duration:10}});
+  const username='pair-user';
+  config.MUSIC_DIR=root;
+  config.LIBRARY_CACHE_DIR=path.join(root,'cache');
+  const directory=path.join(root,username);
+  await fs.mkdir(directory);
+  await fs.writeFile(path.join(directory,'song.wav'),'wav');
+  await fs.writeFile(path.join(directory,'song.flac'),'flac');
+  assert.equal((await metadata.scanMusicDirectory(username,directory)).length,2);
+  assert.equal((await readSnapshot(config.LIBRARY_CACHE_DIR,username,directory)).entries.length,2);
 });

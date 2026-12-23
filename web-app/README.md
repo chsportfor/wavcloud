@@ -3,7 +3,7 @@
 Android와 같은 `android-app/web-src`의 API, 목록, 플레이어, 오프라인 저장 코드를 사용한다.
 `android-app/tools/web-source.mjs`가 공통 입력 목록을 관리하고 플랫폼별 재생 구현을 선택한다.
 웹에서는 브라우저 Audio·MediaSession·Cache API, Android에서는 Media3와 네이티브 저장소를 사용한다.
-웹용 코드에 Android 브리지를 포함하지 않는다. 재생목록은 기존 기기별 로컬 저장 방식을 유지한다.
+웹용 코드에 Android 브리지를 포함하지 않는다. 재생목록은 기기에 저장하고 `/api/playlists`로 계정별 서버 사본과 병합한다.
 
 ## 빌드와 검사
 

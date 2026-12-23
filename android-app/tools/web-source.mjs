@@ -6,8 +6,10 @@ const sourceRoot = path.join(project, 'web-src');
 const styleFiles = ['base.css', 'clean-ui.css', 'library-feedback.css', 'cloud-dark.css'];
 const sharedScripts = [
   'dom-safety.js', 'library-data.js', 'api-client.js', 'offline-store.js',
+  'playlist-sync.js', 'album-offline.js',
   'runtime-support.js', 'audio-player.js', 'login-view.js', 'ui-primitives.js',
-  'artwork.js', 'artwork-view.js', 'library-ui.js', 'library-view.js',
+  'artwork.js', 'artwork-view.js', 'library-ui.js',
+  'library-ordering.js', 'library-tracks.js', 'library-collections.js', 'library-view.js',
   'player-view.js', 'mini-player-view.js', 'cloud-dark.js', 'library-feedback.js',
   'upload-dialog.js'
 ];

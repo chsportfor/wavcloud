@@ -40,7 +40,7 @@
 - 목록 렌더링은 `trackRenderVersion`을 확인한다. 오프라인 파일 조회를 기다리는 동안 탭이나 상세 화면이 바뀌면 이전 렌더링을 중단한다.
 - `FileChooserBridge.kt`는 HTML 파일 입력과 Android 파일 선택기를 연결한다. 새 선택 요청, 선택 취소, 액티비티 종료 시 대기 중인 콜백을 정리한다.
 - 대기열 화면의 다음 재생 순서는 `web-src/scripts/cloud-dark.js`의 `cloudUpcomingQueue`가 결정한다. 항목의 `data-index`는 실제 대기열 인덱스를 유지해 순서 변경과 삭제에 사용한다.
-- `library-view.js`의 `LibraryView`, `player-view.js`의 `PlayerView`, `mini-player-view.js`의
+- `library-view.js`의 `LibraryView`(목록은 `library-collections.js`·`library-tracks.js`·`library-ordering.js`), `player-view.js`의 `PlayerView`, `mini-player-view.js`의
   `MiniPlayerView`가 최종 동작을 직접 정의한다. 화면 메서드의 프로토타입 재정의는 없다.
 - `library-ui.js`는 목록 창·오프라인 배지·정렬 규칙, `artwork-view.js`는 커버 표시,
   `upload-dialog.js`는 업로드와 앱 내부 폴더 입력 창을 담당한다.

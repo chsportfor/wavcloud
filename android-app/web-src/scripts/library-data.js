@@ -17,10 +17,29 @@ function uiIsTrack(track) {
   );
 }
 
+function uiPlaylistKey() {
+  const account = typeof w.account === 'function' ? w.account() : '';
+  return account ? `cm_playlists:${account}` : 'cm_playlists';
+}
+
+// Lists saved before accounts were separated belong to the first account that opens them.
+function uiReadSavedPlaylists() {
+  const key = uiPlaylistKey();
+  const saved = localStorage.getItem(key);
+  if (saved !== null || key === 'cm_playlists') return saved;
+  const account = w.account();
+  const owner = localStorage.getItem('cm_playlists_owner');
+  if (owner && owner !== account) return null;
+  const legacy = localStorage.getItem('cm_playlists');
+  if (legacy !== null) localStorage.setItem('cm_playlists_owner', account);
+  return legacy;
+}
+
 function uiLoadPlaylists() {
   try {
-    const parsed = JSON.parse(localStorage.getItem('cm_playlists') || '[]');
+    const parsed = JSON.parse(uiReadSavedPlaylists() || '[]');
     if (!Array.isArray(parsed)) return [];
+    const names = new Set();
     return parsed
       .filter(
         (playlist) =>
@@ -29,8 +48,9 @@ function uiLoadPlaylists() {
           playlist.name.trim() &&
           Array.isArray(playlist.trackIds),
       )
+      .filter(({ name }) => !names.has(name.trim()) && names.add(name.trim()))
       .map((playlist) => ({
-        name: playlist.name,
+        name: playlist.name.trim(),
         trackIds: [...new Set(playlist.trackIds.filter((id) => typeof id === 'string'))],
       }));
   } catch {
@@ -82,6 +102,7 @@ function uiLoadTracks(library) {
         uiCacheTracks(tracks);
         library.extractFolders();
         library.render();
+        if (typeof uiLibraryLoaded === 'function') uiLibraryLoaded(library);
         if (typeof uiRefreshServerArtworkCatalog === 'function') {
           void uiRefreshServerArtworkCatalog().then((changed) => {
             if (changed) library.render();

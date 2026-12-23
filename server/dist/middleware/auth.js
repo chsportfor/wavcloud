@@ -31,6 +31,13 @@ async function authMiddleware(request, reply) {
     ) {
       throw new Error('Invalid token user');
     }
+    const lifetime = decoded.exp - decoded.iat;
+    if (
+      configModule.config.REJECT_LEGACY_TOKENS &&
+      !(lifetime <= configModule.config.SESSION_DAYS * 24 * 60 * 60)
+    ) {
+      throw new Error('Token lifetime is no longer accepted');
+    }
     request.user = decoded;
   } catch (error) {
     reply.status(401).send({ error: 'Unauthorized: Invalid token' });

@@ -1,0 +1,70 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm ci
+      - run: npm run check
+      - run: node --test --test-timeout=60000 test/*.test.js
+
+  clients:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node android-app/tools/sync-web.mjs
+      - run: node android-app/tools/check-bundle.mjs
+      - name: Shared client tests
+        run: |
+          for test in android-app/tools/test-*.cjs; do
+            echo "== $test"
+            node "$test"
+          done
+      - run: node web-app/tools/build.mjs
+      - run: node --test --test-timeout=60000 web-app/tools/test-web.cjs desktop-app/test/application.test.cjs
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - run: node android-app/tools/sync-web.mjs
+      # Compiles the Kotlin code and runs its unit tests. No APK is signed or published.
+      - run: gradle testDebugUnitTest --no-daemon
+        working-directory: android-app

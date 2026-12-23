@@ -17,6 +17,7 @@ class AndroidAudioPlayer extends AudioPlayer {
         this.emitQueueChange();
       });
     }
+    window.addEventListener('wavcloud:session-refreshed', () => this.refreshQueueUrls());
     window.__wavcloudNativeProgress = (raw) => this.receiveProgress(JSON.parse(raw));
     window.__wavcloudNativeState = (raw) => this.receiveState(JSON.parse(raw));
     window.__wavcloudNativeError = (code) => {
@@ -54,6 +55,13 @@ class AndroidAudioPlayer extends AudioPlayer {
       this.lastQueueSignature = signature;
       this.native.syncQueue(signature);
     });
+  }
+
+  // Queued stream URLs contain the login token. Give restored items the current one.
+  refreshQueueUrls() {
+    if (!this.queue.length) return;
+    this.lastQueueSignature = '';
+    this.syncNativeQueue();
   }
 
   play(track) {
@@ -169,5 +177,6 @@ class AndroidAudioPlayer extends AudioPlayer {
         this.applyingNativeState = false;
       }
     }
+    if (firstQueue) this.refreshQueueUrls();
   }
 }
