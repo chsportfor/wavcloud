@@ -45,6 +45,10 @@ WAV and FLAC files with the same name share one track ID, so conversion does not
 queues or saved songs. `/api/tracks` lists earlier IDs in `previousIds` so clients can repair
 playlists. Files that disappear during a scan are skipped; a missing music directory still fails it.
 
+Titles come from the file's tag; artists come from an `Artist - Title` file name when there is one.
+To correct such an artist, add a `WAVCLOUD_ARTIST` tag instead of renaming the file: renaming changes
+the track ID and breaks playlists.
+
 ## Accounts and sessions
 
 The server refuses to start while `JWT_SECRET` or `AUTH_PASSWORD` is unset, because the old defaults

@@ -93,6 +93,16 @@ function isCorruptString(str) {
   const questionCount = (str.match(/\?/g) || []).length;
   return plusCount >= 3 || plusCount + questionCount >= 4;
 }
+// A checked artist stored in the file wins over the file name, so a wrong name can be
+// corrected without renaming the file, which would change its track ID.
+function verifiedArtist(metadata) {
+  for (const tags of Object.values(metadata.native || {})) {
+    const tag = tags.find(({ id }) => /^(TXXX:)?WAVCLOUD_ARTIST$/i.test(id));
+    const value = typeof tag?.value === 'string' ? tag.value.trim() : '';
+    if (value && !value.includes('\ufffd')) return value;
+  }
+  return null;
+}
 async function parseTrackMetadata(filePath) {
   try {
     const stat = await fsModule.promises.stat(filePath);
@@ -131,7 +141,10 @@ async function parseTrackMetadata(filePath) {
     // Determine final artist
     let finalArtist = '';
     const metaArtist = metadata.common.artist;
-    if (artist) {
+    const checkedArtist = verifiedArtist(metadata);
+    if (checkedArtist) {
+      finalArtist = checkedArtist;
+    } else if (artist) {
       // Filename had "Artist - Title" format
       finalArtist = artist;
     } else {
